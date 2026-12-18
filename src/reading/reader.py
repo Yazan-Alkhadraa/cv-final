@@ -209,46 +209,28 @@ class TemplateLetterReader:
 
 
 
-    
 
-    def _match_template(self, character, templates):
-        candidates = []
 
-        character_holes = self._count_holes(character)
+    def _load_skeleton_templates(self):
+        templates = self._load_templates()
+        skeleton_templates = {}
 
         for letter, font_templates in templates.items():
-            scores = []
+            skeleton_templates[letter] = []
 
             for font_name, template in font_templates:
-                result = cv.matchTemplate(
-                    character,
-                    template,
-                    cv.TM_CCOEFF_NORMED
+                skeleton = self._find_skeleton(template)
+
+                skeleton_templates[letter].append(
+                    (font_name, skeleton)
                 )
 
-                score = cv.minMaxLoc(result)[1]
-                scores.append(score)
+        return skeleton_templates
 
-            best_score = max(scores)
 
-            # مقارنة عدد الثقوب مع قوالب الحرف
-            template_holes = self._count_holes(font_templates[0][1])
+    
 
-            # تقليل الدرجة عند اختلاف عدد الثقوب
-            if character_holes != template_holes:
-                best_score *= 0.5
-
-            candidates.append((letter, best_score))
-
-        candidates.sort(key=lambda item: item[1], reverse=True)
-
-        top_candidates = candidates[:3]
-
-        best_letter = top_candidates[0][0]
-        confidence = top_candidates[0][1]
-
-        return best_letter, confidence, top_candidates
-
+    
 
     
     
@@ -337,7 +319,67 @@ class TemplateLetterReader:
             return 0
 
         return w / h
-        
+    
+    
+    
+    def _find_skeleton(self, binary):
+        skeleton = np.zeros_like(binary)
+        shape = binary.copy()
+
+        cross = cv.getStructuringElement(
+            cv.MORPH_CROSS,
+            (3, 3)
+        )
+
+        while cv.countNonZero(shape) > 0:
+            eroded = cv.erode(shape, cross)
+            opened = cv.dilate(eroded, cross)
+            thin_part = cv.subtract(shape, opened)
+
+            skeleton = cv.bitwise_or(skeleton, thin_part)
+            shape = eroded
+
+        return skeleton
+    
+    
+    
+    
+    def _match_skeleton(self, character, skeleton_templates):
+        candidates = []
+
+        character_skeleton = self._find_skeleton(character)
+
+        for letter, font_templates in skeleton_templates.items():
+            scores = []
+
+            for font_name, template_skeleton in font_templates:
+                result = cv.matchTemplate(
+                    character_skeleton,
+                    template_skeleton,
+                    cv.TM_CCOEFF_NORMED
+                )
+
+                score = cv.minMaxLoc(result)[1]
+                scores.append(score)
+
+            best_score = max(scores)
+            candidates.append((letter, best_score))
+
+        candidates.sort(key=lambda item: item[1], reverse=True)
+
+        return candidates[0][0], candidates[0][1], candidates[:3]
+    
+    
+    
+    
+    
+    
+    
+    
+    
+    
+    
+                
     
     def _match_template(self, character, templates):
         candidates = []
@@ -468,6 +510,9 @@ class TemplateLetterReader:
                     if character is None:
                         continue
                     
+                    
+                    
+                    
                     if (row_index + 1, col_index + 1) in [
                         (1, 9), (2, 3), (2, 5),
                         (5, 1), (9, 4), (10, 10)
@@ -506,6 +551,64 @@ class TemplateLetterReader:
                         )
 
                 # إذا لم نجد مكوّناً صالحاً
+                if best_reading is None:
+                    best_reading = CellReading("", 0.0, ())
+
+                row_readings.append(best_reading)
+
+            readings.append(row_readings)
+
+        return readings
+    
+    
+    
+    
+    
+    
+    def _read_with_skeleton(self, warped, rows, cols):
+        cells = self._extract_cells(warped, rows, cols)
+
+        skeleton_templates = self._load_skeleton_templates()
+
+        readings = []
+
+        for row in cells:
+            row_readings = []
+
+            for cell in row:
+                binary = self._adaptive_threshold(cell)
+
+                num_labels, labels, stats, centroids = (
+                    self._connected_components(binary)
+                )
+
+                filtered = self._filter_components(stats, cell.shape)
+
+                best_reading = None
+
+                for i in filtered:
+                    character_mask = (labels == i).astype("uint8") * 255
+
+                    character = self._normalize_character(character_mask)
+
+                    if character is None:
+                        continue
+
+                    letter, confidence, candidates = self._match_skeleton(
+                        character,
+                        skeleton_templates
+                    )
+
+                    if (
+                        best_reading is None
+                        or confidence > best_reading.confidence
+                    ):
+                        best_reading = CellReading(
+                            letter,
+                            confidence,
+                            tuple(candidates)
+                        )
+
                 if best_reading is None:
                     best_reading = CellReading("", 0.0, ())
 

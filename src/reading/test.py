@@ -1,6 +1,7 @@
 import cv2 as cv
 
 from src.contracts import CELL
+from src.search.engine import StraightLineSearcher
 
 from .reader import TemplateLetterReader
 import numpy as np
@@ -22,7 +23,37 @@ cols = 10
 
 warped = cv.resize(gray, (cols * CELL, rows * CELL))
 
-results = reader.read(warped, rows, cols)
+#results = reader.read(warped, rows, cols)
+results = reader._read_with_skeleton(warped, rows, cols)
+
+
+
+# إنشاء الباحث
+searcher = StraightLineSearcher()
+
+# تحميل الكلمات
+words = searcher.load_words()
+
+# البحث عن الكلمات في الشبكة المقروءة
+matches = searcher.search(results, words)
+
+# طباعة النتائج
+for match in matches:
+    print(
+        f"Word: {match.word} | "
+        f"Status: {match.status.value} | "
+        f"Cells: {match.cells}"
+    )
+
+
+for row_index, row in enumerate(results):
+    for col_index, cell in enumerate(row):
+        print(
+            f"Cell ({row_index}, {col_index}) | "
+            f"Letter: {cell.letter} | "
+            f"Confidence: {cell.confidence:.3f} | "
+            f"Candidates: {cell.candidates}"
+        )
 
 # الحروف الصحيحة لكل صف في الشبكة
 ground_truth = [
@@ -52,6 +83,20 @@ predictions = [
 
 print("Ground Truth:", len(ground_truth))
 print("Predictions:", len(predictions))
+
+# حساب عدد الأحرف الصحيحة
+correct = sum(
+    actual == predicted
+    for actual, predicted in zip(ground_truth, predictions)
+)
+
+accuracy = correct / len(ground_truth)
+
+print(f"Correct Predictions: {correct}/{len(ground_truth)}")
+print(f"Accuracy: {accuracy * 100:.2f}%")
+
+
+
 for row in results:
     print(" ".join(cell.letter for cell in row))
     
@@ -67,7 +112,7 @@ cm = confusion_matrix(
 )
 
 
-#reader._plot_confusion_matrix(cm, labels)
+reader._plot_confusion_matrix(cm, labels)
 
 
-reader._read_rotations(warped, rows, cols)
+#reader._read_rotations(warped, rows, cols)
