@@ -1,5 +1,5 @@
 """T3a (Student C). Stub: returns blank cells so the pipeline runs. Keep the class name."""
-from ..contracts import CELL, CellReading
+from ..contracts import CELL, CellReading, MatchStatus
 import cv2 as cv
 import numpy as np 
 import os
@@ -9,24 +9,276 @@ import matplotlib.pyplot as plt
 class TemplateLetterReader:
     
     
-    def _extract_cells(self, warped, rows, cols):
-        cells = []
+    # def _extract_cells(self, warped, rows, cols):
+    #     cells = []
 
-        for i in range(rows):
-            row_cells = []
+    #     for i in range(rows):
+    #         row_cells = []
 
-            for j in range(cols):
-                y1 = i * CELL
-                y2 = y1 + CELL
-                x1 = j * CELL
-                x2 = x1 + CELL
+    #         for j in range(cols):
+    #             y1 = i * CELL
+    #             y2 = y1 + CELL
+    #             x1 = j * CELL
+    #             x2 = x1 + CELL
 
-                cell = warped[y1:y2, x1:x2]
-                row_cells.append(cell)
+    #             cell = warped[y1:y2, x1:x2]
+    #             row_cells.append(cell)
 
-            cells.append(row_cells)
+    #         cells.append(row_cells)
 
-        return cells
+    #     return cells
+    
+    
+    
+    
+    # def _extract_cells(self, image, rows, cols):
+    #     cells = []
+
+    #     image_h, image_w = image.shape[:2]
+
+    #     for i in range(rows):
+    #         row_cells = []
+
+    #         y1 = round(i * image_h / rows)
+    #         y2 = round((i + 1) * image_h / rows)
+
+    #         for j in range(cols):
+    #             x1 = round(j * image_w / cols)
+    #             x2 = round((j + 1) * image_w / cols)
+
+    #             # استخراج الخلية من الصورة الأصلية
+    #             cell = image[y1:y2, x1:x2]
+
+    #             h, w = cell.shape[:2]
+
+    #             # حساب معامل تغيير الحجم مع الحفاظ على التناسب
+    #             scale = min(CELL / w, CELL / h)
+
+    #             new_w = max(1, round(w * scale))
+    #             new_h = max(1, round(h * scale))
+
+    #             # تغيير حجم الخلية دون تشويهها
+    #             resized = cv.resize(
+    #                 cell,
+    #                 (new_w, new_h),
+    #                 interpolation=cv.INTER_AREA if scale < 1 else cv.INTER_CUBIC
+    #             )
+                
+                
+               
+    #            # إنشاء خلفية بيضاء بحجم 64 × 64
+    #             normalized_cell = np.full(
+    #                 (CELL, CELL),
+    #                 255,
+    #                 dtype=np.uint8
+    #             )
+                
+                
+
+
+    #             # توسيط الخلية داخل المساحة الجديدة
+    #             x_offset = (CELL - new_w) // 2
+    #             y_offset = (CELL - new_h) // 2
+
+    #             normalized_cell[
+    #                 y_offset:y_offset + new_h,
+    #                 x_offset:x_offset + new_w
+    #             ] = resized
+
+               
+    #             if i == 0 and j == 0:
+    #                 cv.imshow("Original Cell", cell)
+    #                 cv.imshow("Normalized Cell", normalized_cell)
+    #                 cv.waitKey(0)
+    #                 cv.destroyAllWindows()
+
+    #             row_cells.append(normalized_cell)
+    
+    #         cells.append(row_cells)
+
+    #     return cells
+    
+    
+    
+    
+    
+    
+    
+    
+    
+    def _crop_to_grid(self, gray, rows, cols):
+        """يقص الصورة على منطقة الحروف الفعلية بدون ما يفترض حجم معين."""
+        H, W = gray.shape
+        cell_h, cell_w = H / rows, W / cols
+
+        blur = cv.GaussianBlur(gray, (5, 5), 0)
+        block = self._normalize_odd_size(int(min(cell_h, cell_w)))
+        binary = cv.adaptiveThreshold(
+            blur, 255, cv.ADAPTIVE_THRESH_GAUSSIAN_C,
+            cv.THRESH_BINARY_INV, block, 10
+        )
+
+        n, _, stats, _ = cv.connectedComponentsWithStats(binary, connectivity=8)
+
+        # مكوّنات بحجم حرف: ما هي ضجيج وما هي خط شبكة طويل
+        boxes = [
+            tuple(stats[i][:4]) for i in range(1, n)
+            if stats[i][4] >= 0.002 * cell_h * cell_w
+            and max(stats[i][2], stats[i][3]) <= max(cell_h, cell_w)
+        ]
+        if len(boxes) < max(4, rows * cols // 4):
+            return gray  # احتياط: ما قدرنا نحدد الشبكة
+
+        med_h = np.median([b[3] for b in boxes])
+        boxes = [b for b in boxes if 0.5 * med_h <= b[3] <= 1.6 * med_h]
+        med_w = np.median([b[2] for b in boxes])
+        med_h = np.median([b[3] for b in boxes])
+
+        x0 = min(b[0] for b in boxes);          y0 = min(b[1] for b in boxes)
+        x1 = max(b[0] + b[2] for b in boxes);   y1 = max(b[1] + b[3] for b in boxes)
+
+        # المسافة بين مراكز الأعمدة/الصفوف، ومنها نحسب نص الفراغ حول الحروف
+        pitch_x = (x1 - x0 - med_w) / max(cols - 1, 1)
+        pitch_y = (y1 - y0 - med_h) / max(rows - 1, 1)
+        pad_x = max(0, (pitch_x - med_w) / 2)
+        pad_y = max(0, (pitch_y - med_h) / 2)
+
+        left, right = int(max(0, x0 - pad_x)), int(min(W, x1 + pad_x))
+        top, bottom = int(max(0, y0 - pad_y)), int(min(H, y1 + pad_y))
+        return gray[top:bottom, left:right]
+
+
+    def _prepare_grid(self, gray, rows, cols):
+        # الحروف لازم تكون غامقة على خلفية فاتحة
+        if np.median(gray) < 127:
+            gray = 255 - gray
+
+        grid = self._crop_to_grid(gray, rows, cols)
+
+        # كل خلية تصير CELL × CELL مربعة بالضبط
+        W, H = cols * CELL, rows * CELL
+        interp = cv.INTER_AREA if grid.shape[1] > W else cv.INTER_CUBIC
+        grid = cv.resize(grid, (W, H), interpolation=interp)
+
+        # توحيد الإضاءة: نشيل الخلفية بالـ closing ونقسم عليها
+        k = self._normalize_odd_size(CELL // 2)
+        kernel = cv.getStructuringElement(cv.MORPH_ELLIPSE, (k, k))
+        background = cv.morphologyEx(grid, cv.MORPH_CLOSE, kernel)
+        return cv.divide(grid, background, scale=255)
+
+
+    def _extract_cells(self, grid, rows, cols):
+        return [
+            [grid[i * CELL:(i + 1) * CELL, j * CELL:(j + 1) * CELL]
+            for j in range(cols)]
+            for i in range(rows)
+        ]
+
+
+    def _cell_to_character(self, cell):
+        # هامش داخلي يشيل خطوط الشبكة وبقايا الجيران
+        m = int(CELL * 0.08)
+        inner = cell[m:CELL - m, m:CELL - m]
+
+        blur = cv.GaussianBlur(inner, (3, 3), 0)
+        _, binary = cv.threshold(
+            blur, 0, 255, cv.THRESH_BINARY_INV + cv.THRESH_OTSU
+        )
+
+        n, labels, stats, _ = cv.connectedComponentsWithStats(binary, connectivity=8)
+        h, w = binary.shape
+        cell_area = h * w
+
+        keep = []
+        for i in range(1, n):
+            x, y, bw, bh, area = stats[i]
+            if area < 0.01 * cell_area:
+                continue
+            touches = x == 0 or y == 0 or x + bw >= w or y + bh >= h
+            if touches and area < 0.08 * cell_area:   # خط شبكة أو جزء من جار
+                continue
+            keep.append(i)
+
+        if not keep:
+            return None
+
+        biggest = max(stats[i][4] for i in keep)
+        keep = [i for i in keep if stats[i][4] >= 0.1 * biggest]
+
+        # ندمج كل أجزاء الحرف بقناع واحد
+        mask = np.isin(labels, keep).astype(np.uint8) * 255
+        return self._normalize_character(mask)
+
+
+    def _get_templates(self):
+        if not hasattr(self, "_templates_cache"):
+            raw = self._load_templates()
+            normalized = {}
+
+            for letter, font_templates in raw.items():
+                for font_name, image in font_templates:
+                    # حرف أبيض على خلفية سودا
+                    _, binary = cv.threshold(image, 127, 255, cv.THRESH_BINARY)
+
+                    # نفس تطبيع الحروف المستخرجة بالضبط
+                    template = self._normalize_character(binary)
+
+                    if template is not None:
+                        normalized.setdefault(letter, []).append(
+                            (font_name, template)
+                        )
+
+            self._templates_cache = normalized
+
+        return self._templates_cache
+
+    def _read_grid(self, grid, rows, cols):
+        cells = self._extract_cells(grid, rows, cols)
+        templates = self._get_templates()
+        readings = []
+
+        for row in cells:
+            row_readings = []
+            for cell in row:
+                character = self._cell_to_character(cell)
+
+                if character is None:
+                    row_readings.append(CellReading("", 0.0, ()))
+                    continue
+
+                letter, confidence, candidates = self._match_template(
+                    character, templates
+                )
+
+                # تصحيح C/G (على الحرف المطبّع 64×64 فهو مستقل عن حجم الصورة)
+                if letter == "G":
+                    region = character[24:40, 32:56]
+                    if cv.countNonZero(region) < 30:
+                        letter = "C"
+
+                row_readings.append(
+                    CellReading(letter, confidence, tuple(candidates))
+                )
+            readings.append(row_readings)
+
+        return readings
+
+
+    def read(self, warped, rows, cols):
+        # نفس التوقيع الأصلي، والتحضير صار داخلياً
+        gray = warped
+        if gray.ndim == 3:                       # احتياط إذا وصلت ملونة
+            gray = cv.cvtColor(gray, cv.COLOR_BGR2GRAY)
+
+        grid = self._prepare_grid(gray, rows, cols)
+        return self._read_grid(grid, rows, cols)
+        
+        
+        
+        
+        
+    
+    
     
     def _normalize_odd_size(self, size, minimum=3):
         """Ensure a kernel or block size is an odd integer >= minimum."""
@@ -138,11 +390,20 @@ class TemplateLetterReader:
             x, y, w, h, area = stats[i]
 
             # استبعاد المكونات القريبة من حواف الخلية
-            margin = 3
+            # margin = 3
 
-            if (x <= margin or y <= margin or
-                x + w >= cell_w - margin or
-                y + h >= cell_h - margin):
+            # if (x <= margin or y <= margin or
+            #     x + w >= cell_w - margin or
+            #     y + h >= cell_h - margin):
+          
+
+            #     continue
+            
+            
+            # استبعاد المكونات التي تلامس الحافة مباشرة فقط
+            if (x == 0 or y == 0 or
+                x + w >= cell_w or
+                y + h >= cell_h):
                 continue
 
             # استبعاد المكونات الصغيرة جداً
@@ -207,32 +468,6 @@ class TemplateLetterReader:
 
         return templates
 
-
-
-
-
-    def _load_skeleton_templates(self):
-        templates = self._load_templates()
-        skeleton_templates = {}
-
-        for letter, font_templates in templates.items():
-            skeleton_templates[letter] = []
-
-            for font_name, template in font_templates:
-                skeleton = self._find_skeleton(template)
-
-                skeleton_templates[letter].append(
-                    (font_name, skeleton)
-                )
-
-        return skeleton_templates
-
-
-    
-
-    
-
-    
     
     def _plot_confusion_matrix(self, cm, labels):
 
@@ -322,27 +557,6 @@ class TemplateLetterReader:
     
     
     
-    def _find_skeleton(self, binary):
-        skeleton = np.zeros_like(binary)
-        shape = binary.copy()
-
-        cross = cv.getStructuringElement(
-            cv.MORPH_CROSS,
-            (3, 3)
-        )
-
-        while cv.countNonZero(shape) > 0:
-            eroded = cv.erode(shape, cross)
-            opened = cv.dilate(eroded, cross)
-            thin_part = cv.subtract(shape, opened)
-
-            skeleton = cv.bitwise_or(skeleton, thin_part)
-            shape = eroded
-
-        return skeleton
-    
-    
-    
     
     def _match_skeleton(self, character, skeleton_templates):
         candidates = []
@@ -369,11 +583,111 @@ class TemplateLetterReader:
 
         return candidates[0][0], candidates[0][1], candidates[:3]
     
+
     
-    
-    
-    
-    
+    def _extract_edges(self, image):
+        # تحويل الصورة إلى Binary مع جعل الحرف أبيض والخلفية سوداء
+        _, binary = cv.threshold(
+            image,
+            0,
+            255,
+            cv.THRESH_BINARY + cv.THRESH_OTSU
+        )
+
+        # التأكد من أن الخلفية سوداء
+        border = np.concatenate([
+            binary[0, :],
+            binary[-1, :],
+            binary[:, 0],
+            binary[:, -1]
+        ])
+
+        if np.mean(border) > 127:
+            binary = cv.bitwise_not(binary)
+
+        # استخراج حدود الحرف
+        contours, _ = cv.findContours(
+            binary,
+            cv.RETR_LIST,
+            cv.CHAIN_APPROX_NONE
+        )
+
+        edges = np.zeros_like(binary)
+
+        cv.drawContours(
+            edges,
+            contours,
+            -1,
+            255,
+            1
+        )
+
+        return edges
+
+
+    def _chamfer_distance(self, edges1, edges2):
+        # إنشاء خرائط المسافات للحافتين
+        distance1 = cv.distanceTransform(
+            cv.bitwise_not(edges1),
+            cv.DIST_L2,
+            3
+        )
+
+        distance2 = cv.distanceTransform(
+            cv.bitwise_not(edges2),
+            cv.DIST_L2,
+            3
+        )
+
+        # متوسط المسافات من الحرف الأول إلى الثاني
+        distance_a_to_b = np.mean(distance2[edges1 > 0])
+
+        # متوسط المسافات من الحرف الثاني إلى الأول
+        distance_b_to_a = np.mean(distance1[edges2 > 0])
+
+        # حساب المسافة المتناظرة
+        return (distance_a_to_b + distance_b_to_a) / 2
+
+
+    def _match_chamfer(self, character, templates):
+        candidates = []
+
+        # استخراج حواف الحرف المطلوب التعرف عليه
+        character_edges = self._extract_edges(character)
+
+        for letter, font_templates in templates.items():
+            distances = []
+
+            for font_name, template in font_templates:
+                # استخراج حواف القالب
+                template_edges = self._extract_edges(template)
+
+                # حساب Chamfer Distance
+                distance = self._chamfer_distance(
+                    character_edges,
+                    template_edges
+                )
+
+                distances.append(distance)
+
+            # اختيار أصغر مسافة بين قوالب الحرف
+            best_distance = min(distances)
+
+            # تحويل المسافة إلى درجة ثقة قابلة للترتيب
+            score = 1 / (1 + best_distance)
+
+            candidates.append((letter, score))
+
+        # الترتيب من أعلى درجة إلى أقل درجة
+        candidates.sort(key=lambda item: item[1], reverse=True)
+
+        top_candidates = candidates[:3]
+
+        best_letter = top_candidates[0][0]
+        confidence = top_candidates[0][1]
+
+        return best_letter, confidence, top_candidates
+
     
     
     
@@ -386,56 +700,71 @@ class TemplateLetterReader:
 
         character_holes = self._count_holes(character)
         character_ratio = self._get_aspect_ratio(character)
+        character_edges = self._extract_edges(character)
 
         for letter, font_templates in templates.items():
-            scores = []
-            ratio_differences = []
+            best_letter_score = -1
 
             for font_name, template in font_templates:
 
+                # 1. Template Matching
                 result = cv.matchTemplate(
-                    character,
-                    template,
-                    cv.TM_CCOEFF_NORMED
+                    character, template, cv.TM_CCOEFF_NORMED
+                )
+                tm_score = cv.minMaxLoc(result)[1]
+                tm_score = np.clip((tm_score + 1) / 2, 0, 1)
+
+                # 2. Holes
+                template_holes = self._count_holes(template)
+                holes_score = (
+                    1.0 if character_holes == template_holes else 0.0
                 )
 
-                score = cv.minMaxLoc(result)[1]
-                scores.append(score)
-
+                # 3. Aspect Ratio
                 template_ratio = self._get_aspect_ratio(template)
-                difference = abs(character_ratio - template_ratio)
-                ratio_differences.append(difference)
+                ratio_difference = abs(character_ratio - template_ratio)
+                ratio_score = 1 / (1 + ratio_difference)
 
-            best_score = max(scores)
-            best_difference = min(ratio_differences)
+                # 4. Chamfer Distance
+                template_edges = self._extract_edges(template)
 
-            # مقارنة عدد الثقوب
-            template_holes = self._count_holes(font_templates[0][1])
+                if (np.count_nonzero(character_edges) == 0 or
+                        np.count_nonzero(template_edges) == 0):
+                    chamfer_score = 0.0
+                else:
+                    chamfer_distance = self._chamfer_distance(
+                        character_edges, template_edges
+                    )
+                    chamfer_score = 1 / (1 + chamfer_distance)
 
-            if character_holes != template_holes:
-                best_score *= 0.5
+                # Combined score for this specific template
+                final_score = (
+                    0.50 * tm_score +
+                    0.20 * holes_score +
+                    0.15 * ratio_score +
+                    0.15 * chamfer_score
+                )
 
-            # إضافة تأثير Aspect Ratio
-            ratio_score = 1 / (1 + best_difference)
+                # Keep the best template for this letter
+                if final_score > best_letter_score:
+                    best_letter_score = final_score
 
-            final_score = best_score * ratio_score
-
-            candidates.append((letter, final_score))
+            candidates.append((letter, best_letter_score))
 
         candidates.sort(key=lambda item: item[1], reverse=True)
 
         top_candidates = candidates[:3]
 
-        best_letter = top_candidates[0][0]
-        confidence = top_candidates[0][1]
+        return top_candidates[0][0], top_candidates[0][1], top_candidates
+    
+    
+    
+    
 
-        return best_letter, confidence, top_candidates
 
+    
+    def _read_rotations(self, warped, rows, cols, searcher, words):
 
-
-
-    def _read_rotations(self, warped, rows, cols):
-        # تجهيز الاتجاهات الأربعة
         rotations = [
             ("Original - 0", warped, rows, cols),
             (
@@ -458,9 +787,21 @@ class TemplateLetterReader:
             )
         ]
 
-        # اختبار قراءة الحروف في كل اتجاه
+        best_rotation = None
+        best_count = -1
+
         for title, rotated, rotated_rows, rotated_cols in rotations:
+
+            # قراءة الحروف
             results = self.read(rotated, rotated_rows, rotated_cols)
+
+            # البحث عن الكلمات
+            matches = searcher.search(results, words)
+
+            found_count = sum(
+                match.status.value != "not_found"
+                for match in matches
+            )
 
             print(f"\n{'=' * 20} {title} {'=' * 20}")
 
@@ -468,152 +809,123 @@ class TemplateLetterReader:
                 letters = " ".join(reading.letter for reading in row)
                 print(letters)
 
-        return rotations
+            print(f"Found Words: {found_count}/{len(words)}")
+
+            # الاحتفاظ بأفضل اتجاه
+            if found_count > best_count:
+                best_count = found_count
+                best_rotation = (title, rotated, results, matches)
+
+        print(f"\nBest Orientation: {best_rotation[0]}")
+        print(f"Found Words: {best_count}/{len(words)}")
+
+        return best_rotation
+
     
     
     
         
             
-    def read(self, warped, rows, cols):
-        cells = self._extract_cells(warped, rows, cols)
+    # def read(self, warped, rows, cols):
+    #     cells = self._extract_cells(warped, rows, cols)
 
-        templates = self._load_templates()
+    #     templates = self._load_templates()
 
-        readings = []
+    #     readings = []
 
-        for row_index, row in enumerate(cells):
-            row_readings = []
+    #     for row_index, row in enumerate(cells):
+    #         row_readings = []
 
-            for col_index, cell in enumerate(row):
+    #         for col_index, cell in enumerate(row):
 
-                # تحويل الخلية إلى Binary
-                binary = self._adaptive_threshold(cell)
+    #             # تحويل الخلية إلى Binary
+    #             binary = self._adaptive_threshold(cell)
+           
 
-                # استخراج المكونات
-                num_labels, labels, stats, centroids = self._connected_components(binary)
+    #             # استخراج المكونات
+    #             num_labels, labels, stats, centroids = self._connected_components(binary)
 
-                # تصفية المكونات
-                filtered = self._filter_components(stats, cell.shape)
 
-                best_reading = None
-
-                # اختبار المكونات المقبولة
-                for i in filtered:
-
-                    # إنشاء قناع للمكوّن
-                    character_mask = (labels == i).astype("uint8") * 255
-
-                    # تطبيع الحرف
+         
                     
-                    character = self._normalize_character(character_mask)
+    #             # تصفية المكونات
+    #             filtered = self._filter_components(stats, cell.shape)
+                
+             
 
-                    if character is None:
-                        continue
+    #             best_reading = None
+
+    #             # اختبار المكونات المقبولة
+    #             for i in filtered:
+
+    #                 # إنشاء قناع للمكوّن
+    #                 character_mask = (labels == i).astype("uint8") * 255
+
+    #                 # تطبيع الحرف
+                    
+    #                 character = self._normalize_character(character_mask)
+                    
+              
+
+
+    #                 if character is None:
+    #                     continue
                     
                     
                     
                     
-                    if (row_index + 1, col_index + 1) in [
-                        (1, 9), (2, 3), (2, 5),
-                        (5, 1), (9, 4), (10, 10)
-                    ]:
-                        region = character[24:40, 32:56]
+    #                 if (row_index + 1, col_index + 1) in [
+    #                     (1, 9), (2, 3), (2, 5),
+    #                     (5, 1), (9, 4), (10, 10)
+    #                 ]:
+    #                     region = character[24:40, 32:56]
 
-                        white_pixels = cv.countNonZero(region)
+    #                     white_pixels = cv.countNonZero(region)
 
-                        print(
-                            f"Cell ({row_index + 1}, {col_index + 1}) "
-                            f"- Right Region: {white_pixels}"
-                        )
+    #                     # print(
+    #                     #     f"Cell ({row_index + 1}, {col_index + 1}) "
+    #                     #     f"- Right Region: {white_pixels}"
+    #                     # )
+                        
+                        
+                        
 
-                    aspect_ratio = self._get_aspect_ratio(character)
+    #                 aspect_ratio = self._get_aspect_ratio(character)
 
 
-                    # مطابقة الحرف باستخدام Aspect Ratio فقط
-                    letter, confidence, candidates = self._match_template(
-                        character,
-                        templates
-                    )
+    #                 # مطابقة الحرف باستخدام Aspect Ratio فقط
+    #                 letter, confidence, candidates = self._match_template(
+    #                     character,
+    #                     templates
+    #                 )
                     
-                   # تصحيح الالتباس بين C و G
-                    if letter == "G":
-                        region = character[24:40, 32:56]
-                        white_pixels = cv.countNonZero(region)
+    #                # تصحيح الالتباس بين C و G
+    #                 if letter == "G":
+    #                     region = character[24:40, 32:56]
+    #                     white_pixels = cv.countNonZero(region)
 
-                        if white_pixels < 30:
-                            letter = "C"
-                    # الاحتفاظ بأفضل نتيجة
-                    if best_reading is None or confidence > best_reading.confidence:
-                        best_reading = CellReading(
-                            letter,
-                            confidence,
-                            tuple(candidates)
-                        )
+    #                     if white_pixels < 30:
+    #                         letter = "C"
+    #                 # الاحتفاظ بأفضل نتيجة
+    #                 if best_reading is None or confidence > best_reading.confidence:
+    #                     best_reading = CellReading(
+    #                         letter,
+    #                         confidence,
+    #                         tuple(candidates)
+    #                     )
 
-                # إذا لم نجد مكوّناً صالحاً
-                if best_reading is None:
-                    best_reading = CellReading("", 0.0, ())
+    #             # إذا لم نجد مكوّناً صالحاً
+    #             if best_reading is None:
+    #                 best_reading = CellReading("", 0.0, ())
 
-                row_readings.append(best_reading)
+    #             row_readings.append(best_reading)
 
-            readings.append(row_readings)
+    #         readings.append(row_readings)
 
-        return readings
+    #     return readings
     
     
     
     
     
     
-    def _read_with_skeleton(self, warped, rows, cols):
-        cells = self._extract_cells(warped, rows, cols)
-
-        skeleton_templates = self._load_skeleton_templates()
-
-        readings = []
-
-        for row in cells:
-            row_readings = []
-
-            for cell in row:
-                binary = self._adaptive_threshold(cell)
-
-                num_labels, labels, stats, centroids = (
-                    self._connected_components(binary)
-                )
-
-                filtered = self._filter_components(stats, cell.shape)
-
-                best_reading = None
-
-                for i in filtered:
-                    character_mask = (labels == i).astype("uint8") * 255
-
-                    character = self._normalize_character(character_mask)
-
-                    if character is None:
-                        continue
-
-                    letter, confidence, candidates = self._match_skeleton(
-                        character,
-                        skeleton_templates
-                    )
-
-                    if (
-                        best_reading is None
-                        or confidence > best_reading.confidence
-                    ):
-                        best_reading = CellReading(
-                            letter,
-                            confidence,
-                            tuple(candidates)
-                        )
-
-                if best_reading is None:
-                    best_reading = CellReading("", 0.0, ())
-
-                row_readings.append(best_reading)
-
-            readings.append(row_readings)
-
-        return readings

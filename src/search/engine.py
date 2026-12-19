@@ -9,7 +9,7 @@ class StraightLineSearcher:
     
     def load_words(self):
         # تحديد مسار ملف الكلمات
-        file_path = Path(__file__).with_name("words.txt")
+        file_path = Path(__file__).with_name("grid.txt")
 
         # قراءة الكلمات وتنظيفها
         words = [
@@ -100,10 +100,10 @@ class StraightLineSearcher:
                             cells.append((current_row, current_col))
                             continue
 
-                        # لا نسمح بتصحيح الخلايا ذات الثقة العالية
-                        if cell.confidence >= confidence_threshold:
-                            valid = False
-                            break
+                        # # لا نسمح بتصحيح الخلايا ذات الثقة العالية
+                        # if cell.confidence >= confidence_threshold:
+                        #     valid = False
+                        #     break
 
                         # التحقق من وجود الحرف المطلوب ضمن Candidates
                         candidate_letters = [
