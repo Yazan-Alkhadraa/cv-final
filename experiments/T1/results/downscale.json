@@ -1,0 +1,26 @@
+{
+  "1280": {
+    "detected": 1.0,
+    "size_correct": 1.0,
+    "corner_error_px": 1.77,
+    "median_ms": 25.6
+  },
+  "960": {
+    "detected": 1.0,
+    "size_correct": 1.0,
+    "corner_error_px": 1.82,
+    "median_ms": 24.2
+  },
+  "640": {
+    "detected": 1.0,
+    "size_correct": 1.0,
+    "corner_error_px": 2.36,
+    "median_ms": 21.9
+  },
+  "480": {
+    "detected": 0.875,
+    "size_correct": 0.875,
+    "corner_error_px": 3.06,
+    "median_ms": 21.8
+  }
+}

@@ -1,12 +1,16 @@
-# Replace the handles with real GitHub usernames
-/ar_wordsearch/contracts.py   @student-a @student-b @student-c @student-d @student-e
-/src/fakes.py       @student-a
-/src/factory.py     @student-a
-/a===/__main__.py    @student-a
-/ar_wordsearch/video/         @student-a
-/ar_wordsearch/grid/          @student-b
-/ar_wordsearch/reading/       @student-c
-/ar_wordsearch/tracking/      @student-d
-/ar_wordsearch/search/        @student-e
-/ar_wordsearch/render/        @student-e
-/tools/                       @student-a
+# Student A fills this once: replace the @X_username placeholders with real GitHub usernames.
+# First name = owner, second = backup reviewer (an author cannot approve their own pull request).
+# path                        owner         backup reviewer
+/ar_wordsearch/contracts.py   @A_username @B_username @C_username @D_username @E_username
+/ar_wordsearch/video/         @A_username @B_username
+/ar_wordsearch/app.py         @A_username @B_username
+/ar_wordsearch/fakes.py       @A_username @B_username
+/ar_wordsearch/factory.py     @A_username @B_username
+/ar_wordsearch/__main__.py    @A_username @B_username
+/tools/                       @A_username @B_username
+/ar_wordsearch/grid/          @B_username @C_username
+/ar_wordsearch/reading/       @C_username @D_username
+/ar_wordsearch/tracking/      @D_username @E_username
+/ar_wordsearch/search/        @E_username @A_username
+/ar_wordsearch/render/        @E_username @A_username
+/CODEOWNERS                   @A_username @B_username

@@ -1,0 +1,30 @@
+{
+  "frames": 1342,
+  "warmup_frames_skipped": 5,
+  "median_fps": 28.77,
+  "mean_fps": 27.71,
+  "slowest_5_percent_fps": 20.23,
+  "median_frame_ms": 34.76,
+  "stage_median_ms": {
+    "capture": 24.7,
+    "render": 0.34,
+    "hud": 1.54,
+    "decode": 0.94,
+    "display": 3.78,
+    "cam_wait": 33.73,
+    "process": 3.43
+  },
+  "meets_15_fps": true,
+  "source": {
+    "source": "0",
+    "kind": "camera",
+    "mirror": false,
+    "threaded": false,
+    "warnings": [],
+    "backend": "V4L2",
+    "width": 640,
+    "height": 480,
+    "fourcc": "MJPG",
+    "fps_reported": 30.0
+  }
+}
