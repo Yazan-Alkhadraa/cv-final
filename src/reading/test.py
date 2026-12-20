@@ -9,7 +9,13 @@ from sklearn.metrics import confusion_matrix
 import matplotlib.pyplot as plt
 
 # قراءة صورة الشبكة
-image = cv.imread("src/reading/images/grid.jpg")
+#image = cv.imread("src/reading/images/grid.jpg")
+#image = cv.imread("src/reading/images/example1.jpeg")
+#image = cv.imread("src/reading/images/gardening.jpg")
+#image = cv.imread("src/reading/images/photo_test.jpg")
+image = cv.imread("src/reading/images/coffe.jpg")
+#image = cv.imread("src/reading/images/travel.jpg")
+
 
 # تحويل الصورة إلى Grayscale
 gray = cv.cvtColor(image, cv.COLOR_BGR2GRAY)
@@ -20,9 +26,29 @@ reader = TemplateLetterReader()
 
 
 # عدد الصفوف والأعمدة في الشبكة
-rows = 8
-cols = 8
+#grid
+# rows = 8
+# cols = 8
 
+#example1
+# rows = 10
+# cols = 10
+
+#gardening
+# rows = 18
+# cols = 15
+
+#photo_test
+# rows = 17
+# cols = 17
+
+#coffee
+rows = 19
+cols = 19
+
+#travel
+# rows = 15
+# cols = 16
 
 
 grid = reader._prepare_grid(gray, rows, cols)
@@ -127,12 +153,12 @@ for match in matches:
 #     "LALIEHGWACHVRPS",
 #     "JHNITRAENHLOCII",
 #     "UAPEAOLRIOELVCN",
-#     "PRNSWOTEVSVIOET",
+#     "PRNSWOTEVSVTOET",    
 #     "RVROKCHATEEAOXL",
 #     "OECIASODECGMBER",
 #     "TSSULROATHETBTS",
 #     "RTSNOWPLANTNARU",
-#     "SUNPUMPKITAELYM",
+#     "SUNPUMPKIIAELYM",
 #     "WGSNERODHSBHLBM",
 #     "HOSEVOLGUTLDRAE",
 #     "LHOWELTERMECRBR",
@@ -166,42 +192,63 @@ for match in matches:
 
 
 
+#هي لصورة coffee_test
+ground_truth = [
+    "OPASTRIESIMCNSARNTL",
+    "ZOAQIOCMNPOUROVERWB",
+    "CGXYRBTQINUCNKZZSKP",
+    "CBVZIWPAAMACCHIATOJ",
+    "ZMNHSVQCRTFCEDEASFY",
+    "KAPATMIFGOQGVTTSYZQ",
+    "CAQVRRGBZPMBTSEEQOY",
+    "DRGJEMALSERAIRBEANS",
+    "AAAMTIANEELRPSXJOKR",
+    "BBARTCIFEDASFNPANPS",
+    "RIIXOFFFJBELZAPKODD",
+    "ECYSFOFYCAPPUCCINOU",
+    "WAOUCOQWLXQWMKLEYSU",
+    "IKMDCOYZJCFZNSINMZJ",
+    "NAEPCQTJOALMCREAMBO",
+    "GCIWPLYTJCAFFEMOCHA",
+    "IRGATHERINGUAZWUJDI",
+    "DFWEULSDARKROASTOIW",
+    "FRENCHPRESSUABYBFGY"
+]
 
+
+
+#هي لصورة grid
 # ground_truth = [
-#     "OPASTRIESIMCNSARNTL",
-#     "ZOAQIOCMNPOUROVERWB",
-#     "CGXYRBTQINUCNKZZSKP",
-#     "CBVZIWPAAMACCHIATOJ",
-#     "ZMNHSVQCRTFCEDEASFY",
-#     "KAPATMIFGOQGVTTSYZQ",
-#     "CAQVRRGBZPMBTSEEQOY",
-#     "DRGJEMALSERAIRBEANS",
-#     "AAAMTIANEELRPSXJOKR",
-#     "BBARTCIFEDASFNPANPS",
-#     "RIIXOFFFJBELZAPKODD",
-#     "ECYSFOFYCAPPUCCINOU",
-#     "WAOUCOQWLXQWMKLEYSU",
-#     "IKMDCOYZJCFZNSINMZJ",
-#     "NAEPCQTJOALMCREAMBO",
-#     "GCIWPLYTJCAFFEMOCHA",
-#     "IRGATHERINGUAZWUJDI",
-#     "DFWEULSDARKROASTOIW",
-#     "FRENCHPRESSUABYBFGY"
+#     "CCPSEVER",
+#     "LURCHNOO",
+#     "COSTALLU",
+#     "OIIONDZT",
+#     "MAJORESE",
+#     "PLHGPARD",
+#     "LBURLYNY",
+#     "YTCARGON"
 # ]
 
 
 
-
-ground_truth = [
-    "CCPSEVER",
-    "LURCHNOO",
-    "COSTALLU",
-    "OIIONDZT",
-    "MAJORESE",
-    "PLHGPARD",
-    "LBURLYNY",
-    "YTCARGON"
-]
+#هي لصورة travil
+# ground_truth = [
+#     "VACATIONXPLANETQ",
+#     "TRAVELDFFLIGHTBK",
+#     "SUITCASEXPLORERJ",
+#     "MAPCGGLOBEQRTDVN",
+#     "DESTINATIONZTRIP",
+#     "BAGGAGENKLMPLACE",
+#     "CATHERATICKETQSV",
+#     "HOTELFBEACHROADP",
+#     "PASSPORTDKFLYXGN",
+#     "AIRPLANEMTOURIST",
+#     "CITYEXPLOREATIRE",
+#     "GUIDETRAINSTATON",
+#     "SOUVENIRBVACATON",
+#     "LANDMARKSDREAMTR",
+#     "STATIONTRAVELERQ"
+# ]
 
 
 

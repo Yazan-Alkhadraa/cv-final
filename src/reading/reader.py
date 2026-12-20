@@ -6,6 +6,8 @@ import os
 import matplotlib.pyplot as plt
 
 
+
+
 class TemplateLetterReader:
     
     
@@ -232,14 +234,84 @@ class TemplateLetterReader:
 
         return self._templates_cache
 
+
+    
+    def _fix_i_t(self, character):
+        x, y, w, h = cv.boundingRect(cv.findNonZero(character))
+        band = max(2, h // 10)
+        bottom = np.count_nonzero(character[y + h - band:y + h, x:x + w]) / (band * w)
+        return "I" if bottom > 0.85 else "T"
+                
+    def _hmn_features(self, character):
+        x, y, w, h = cv.boundingRect(cv.findNonZero(character))
+        crop = character[y:y + h, x:x + w]
+
+        rows = (crop > 0).sum(axis=1) / w
+        mid = rows[int(0.35 * h):int(0.65 * h) + 1].max()
+
+        flipped = crop[:, ::-1]
+        covered = crop & cv.dilate(flipped, np.ones((3, 3), np.uint8))
+        sym = np.count_nonzero(covered) / max(1, np.count_nonzero(crop))
+        return mid, sym
+
+    def _fix_hmn(self, character):
+        mid, sym = self._hmn_features(character)
+        if mid > 0.71:
+            return "H"
+        return "M" if sym > 0.89 else "N"
+    
+    def _it_features(self, character):
+        x, y, w, h = cv.boundingRect(cv.findNonZero(character))
+        band = max(2, h // 10)
+        top = np.count_nonzero(character[y:y + band, x:x + w]) / (band * w)
+        bottom = np.count_nonzero(character[y + h - band:y + h, x:x + w]) / (band * w)
+        return round(w / h, 2), round(top, 2), round(bottom, 2)
+    
+    def _efk_features(self, character):
+        x, y, w, h = cv.boundingRect(cv.findNonZero(character))
+        band = max(2, h // 10)
+        top = np.count_nonzero(character[y:y + band, x:x + w]) / (band * w)
+        bottom = np.count_nonzero(character[y + h - band:y + h, x:x + w]) / (band * w)
+        _, sym = self._hmn_features(character)
+        return bottom, sym, top
+
+    def _fix_efk(self, character):
+        bottom, sym, top = self._efk_features(character)
+        if sym > 0.775:
+            return "K"
+        return "E" if bottom > 0.69 else "F"
+    
+    def _shape_features(self, character):
+        x, y, w, h = cv.boundingRect(cv.findNonZero(character))
+        crop = character[y:y + h, x:x + w] > 0
+        band = max(2, h // 10)
+        mid, sym = self._hmn_features(character)
+        return {
+            "wh": round(w / h, 2),
+            "top": round(float(crop[:band].mean()), 2),
+            "bottom": round(float(crop[h - band:].mean()), 2),
+            "tl": round(float(crop[:max(1, int(0.25 * h)), :max(1, int(0.25 * w))].mean()), 2),
+            "lr": round(float(crop[int(0.55 * h):, int(0.5 * w):].mean()), 2),
+            "mid": round(float(mid), 2),
+            "sym": round(float(sym), 2),
+        }
+        
+    def _fix_pr(self, character):
+        x, y, w, h = cv.boundingRect(cv.findNonZero(character))
+        crop = character[y:y + h, x:x + w] > 0
+        z22 = crop[int(2 * h / 3):, int(2 * w / 3):].mean()
+        return "R" if z22 > 0.09 else "P"
+    
+
+
     def _read_grid(self, grid, rows, cols):
         cells = self._extract_cells(grid, rows, cols)
         templates = self._get_templates()
         readings = []
 
-        for row in cells:
+        for i, row in enumerate(cells):
             row_readings = []
-            for cell in row:
+            for j, cell in enumerate(row):
                 character = self._cell_to_character(cell)
 
                 if character is None:
@@ -249,20 +321,44 @@ class TemplateLetterReader:
                 letter, confidence, candidates = self._match_template(
                     character, templates
                 )
+                orig = letter
+                names = [c[0] for c in candidates]
+                top2 = set(names[:2])
 
-                # تصحيح C/G (على الحرف المطبّع 64×64 فهو مستقل عن حجم الصورة)
+                # تصحيح C/G
                 if letter == "G":
                     region = character[24:40, 32:56]
                     if cv.countNonZero(region) < 30:
                         letter = "C"
 
+                # تصحيح I/T
+                # if letter in ("I", "T"):
+                #     letter = self._fix_i_t(character)
+
+                # تصحيح H/M/N (شرط أوسع)
+                # hmn = {"H", "M", "N"}
+                # if letter in hmn and len(hmn & set(names[:3])) >= 2:
+                #     letter = self._fix_hmn(character)
+
+                # # تصحيح H/K
+                # if top2 == {"H", "K"}:
+                #     mid, _ = self._hmn_features(character)
+                #     letter = "H" if mid > 0.71 else "K"
+
+                # # تصحيح E/F/K
+                # if top2 <= {"E", "F", "K"}:
+                #     letter = self._fix_efk(character)
+                    
+                # تصحيح P/R
+                if letter in ("P", "R"):
+                    letter = self._fix_pr(character)
+                        
                 row_readings.append(
                     CellReading(letter, confidence, tuple(candidates))
                 )
             readings.append(row_readings)
 
         return readings
-
 
     def read(self, warped, rows, cols):
         # نفس التوقيع الأصلي، والتحضير صار داخلياً
@@ -271,6 +367,19 @@ class TemplateLetterReader:
             gray = cv.cvtColor(gray, cv.COLOR_BGR2GRAY)
 
         grid = self._prepare_grid(gray, rows, cols)
+        
+        
+        
+        dbg = cv.cvtColor(grid, cv.COLOR_GRAY2BGR)
+        for k in range(rows + 1):
+            cv.line(dbg, (0, k * CELL), (cols * CELL, k * CELL), (0, 0, 255), 1)
+        for k in range(cols + 1):
+            cv.line(dbg, (k * CELL, 0), (k * CELL, rows * CELL), (0, 0, 255), 1)
+        cv.imwrite(f"debug_grid_{rows}x{cols}.png", dbg)
+        
+        
+        
+        
         return self._read_grid(grid, rows, cols)
         
         
@@ -690,10 +799,102 @@ class TemplateLetterReader:
 
     
     
+        
     
-    
+    def _compute_hog(self, character):
+        """Extract HOG descriptor from a normalized 64x64 character."""
+
+        if character.ndim == 3:
+            character = cv.cvtColor(character, cv.COLOR_BGR2GRAY)
+
+        character = cv.resize(character, (64, 64))
+        character = character.astype(np.uint8)
+
+        hog = cv.HOGDescriptor(
+            (64, 64),  # winSize
+            (16, 16),  # blockSize
+            (8, 8),    # blockStride
+            (8, 8),    # cellSize
+            9          # nbins
+        )
+
+        return hog.compute(character).flatten()
+
     
                 
+    
+    # def _match_template(self, character, templates):
+    #     candidates = []
+
+    #     character_holes = self._count_holes(character)
+    #     character_ratio = self._get_aspect_ratio(character)
+    #     character_edges = self._extract_edges(character)
+
+    #     for letter, font_templates in templates.items():
+    #         best_letter_score = -1
+
+    #         for font_name, template in font_templates:
+
+    #             # 1. Template Matching
+    #             result = cv.matchTemplate(
+    #                 character, template, cv.TM_CCOEFF_NORMED
+    #             )
+    #             tm_score = cv.minMaxLoc(result)[1]
+    #             tm_score = np.clip((tm_score + 1) / 2, 0, 1)
+
+    #             # 2. Holes
+    #             template_holes = self._count_holes(template)
+    #             holes_score = (
+    #                 1.0 if character_holes == template_holes else 0.0
+    #             )
+
+    #             # 3. Aspect Ratio
+    #             template_ratio = self._get_aspect_ratio(template)
+    #             ratio_difference = abs(character_ratio - template_ratio)
+    #             ratio_score = 1 / (1 + ratio_difference)
+
+    #             # 4. Chamfer Distance
+    #             template_edges = self._extract_edges(template)
+
+    #             if (np.count_nonzero(character_edges) == 0 or
+    #                     np.count_nonzero(template_edges) == 0):
+    #                 chamfer_score = 0.0
+    #             else:
+    #                 chamfer_distance = self._chamfer_distance(
+    #                     character_edges, template_edges
+    #                 )
+    #                 chamfer_score = 1 / (1 + chamfer_distance)
+
+    #             # Combined score for this specific template
+    #             final_score = (
+    #                 0.50 * tm_score +
+    #                 0.20 * holes_score +
+    #                 0.15 * ratio_score +
+    #                 0.15 * chamfer_score
+    #             )
+
+    #             # Keep the best template for this letter
+    #             if final_score > best_letter_score:
+    #                 best_letter_score = final_score
+
+    #         candidates.append((letter, best_letter_score))
+
+    #     candidates.sort(key=lambda item: item[1], reverse=True)
+
+    #     top_candidates = candidates[:3]
+
+    #     return top_candidates[0][0], top_candidates[0][1], top_candidates
+    
+    
+    
+    
+    
+    
+    
+    
+    
+    
+    
     
     def _match_template(self, character, templates):
         candidates = []
@@ -701,6 +902,13 @@ class TemplateLetterReader:
         character_holes = self._count_holes(character)
         character_ratio = self._get_aspect_ratio(character)
         character_edges = self._extract_edges(character)
+
+        # HOG of the input character (computed once)
+        character_hog = self._compute_hog(character)
+
+        # Cache HOG descriptors of templates
+        if not hasattr(self, "_hog_cache"):
+            self._hog_cache = {}
 
         for letter, font_templates in templates.items():
             best_letter_score = -1
@@ -737,15 +945,32 @@ class TemplateLetterReader:
                     )
                     chamfer_score = 1 / (1 + chamfer_distance)
 
-                # Combined score for this specific template
-                final_score = (
-                    0.50 * tm_score +
-                    0.20 * holes_score +
-                    0.15 * ratio_score +
-                    0.15 * chamfer_score
+                # 5. HOG Distance
+                cache_key = (letter, font_name)
+
+                if cache_key not in self._hog_cache:
+                    self._hog_cache[cache_key] = self._compute_hog(template)
+
+                template_hog = self._hog_cache[cache_key]
+
+                hog_distance = np.linalg.norm(
+                    character_hog - template_hog
                 )
 
-                # Keep the best template for this letter
+                hog_score = 1 / (1 + hog_distance)
+                
+                
+                
+
+                # Combined score
+                final_score = (
+                    0.35 * tm_score +
+                    0.20 * holes_score +
+                    0.15 * ratio_score +
+                    0.15 * chamfer_score +
+                    0.15 * hog_score
+                )
+
                 if final_score > best_letter_score:
                     best_letter_score = final_score
 
@@ -756,9 +981,7 @@ class TemplateLetterReader:
         top_candidates = candidates[:3]
 
         return top_candidates[0][0], top_candidates[0][1], top_candidates
-    
-    
-    
+
     
 
 
