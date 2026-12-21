@@ -8,7 +8,7 @@ Everything is controlled from the command line:
     python tools/make_synthetic.py --out data/examples/synth --angle 0 --cell-lines --noise 6 --seed 100
 
 Writes into --out: NNN.png (frame), NNN.json (ground truth) and words.txt (the word list actually used).
-Then:  python -m ar_wordsearch --source <out> --words <out>/words.txt --loop
+Then:  python -m src --source <out> --words <out>/words.txt --loop
 """
 import argparse
 import json

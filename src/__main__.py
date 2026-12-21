@@ -1,4 +1,4 @@
-"""Owner: Student A.  python -m ar_wordsearch --source 0 --words words.txt"""
+"""Owner: Student A.  python -m src --source 0 --words words.txt"""
 
 import argparse
 import time
@@ -14,7 +14,7 @@ def load_words(path):
 
 
 def main():
-    ap = argparse.ArgumentParser(prog="ar_wordsearch")
+    ap = argparse.ArgumentParser(prog="src")
     ap.add_argument(
         "--source", default="0", help="camera index, video file or image folder"
     )

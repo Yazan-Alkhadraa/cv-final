@@ -22,10 +22,10 @@ import cv2
 import numpy as np
 
 sys.path.insert(0, str(Path(__file__).resolve().parents[1]))
-from ar_wordsearch.contracts import CELL                              # noqa: E402
-from ar_wordsearch.grid.detector import ContourGridDetector          # noqa: E402
-from ar_wordsearch.grid.geometry import align_corners                # noqa: E402
-from ar_wordsearch.video.preprocess import BasicPreprocessor         # noqa: E402
+from src.contracts import CELL                              # noqa: E402
+from src.grid.detector import ContourGridDetector          # noqa: E402
+from src.grid.geometry import align_corners                # noqa: E402
+from src.video.preprocess import BasicPreprocessor         # noqa: E402
 
 WIN = "Suite browser"
 IMAGES = {".png", ".jpg", ".jpeg", ".bmp"}

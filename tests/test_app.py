@@ -1,10 +1,10 @@
 import json
 import numpy as np
 import cv2
-from ar_wordsearch.app import LiveLoop, draw_hud
-from ar_wordsearch.contracts import Scene, TrackState
-from ar_wordsearch.render.renderer import AROverlayRenderer
-from ar_wordsearch.video.source import VideoSource
+from src.app import LiveLoop, draw_hud
+from src.contracts import Scene, TrackState
+from src.render.renderer import AROverlayRenderer
+from src.video.source import VideoSource
 from tests.test_source import make_images
 
 

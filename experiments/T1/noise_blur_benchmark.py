@@ -29,10 +29,10 @@ import time
 from pathlib import Path
 import cv2
 import numpy as np
-from ar_wordsearch.contracts import CELL
-from ar_wordsearch.grid.detector import ContourGridDetector
-from ar_wordsearch.grid.geometry import align_corners, homography
-from ar_wordsearch.video.preprocess import ConfigurablePreprocessor, binarize, denoise
+from src.contracts import CELL
+from src.grid.detector import ContourGridDetector
+from src.grid.geometry import align_corners, homography
+from src.video.preprocess import ConfigurablePreprocessor, binarize, denoise
 from tools.degrade import LIGHTING, gaussian_noise, motion_blur, psnr, salt_pepper, uneven_light
 from tools.make_synthetic import ALPHA, sample
 

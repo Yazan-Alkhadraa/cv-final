@@ -266,7 +266,7 @@ Bilateral d5 adds about 4 ms.
    at about +17 ms per frame.
 4. Do not use: Gaussian 5x5 (loses the grid with impulse noise; 7x7 was not run through the detector), median 7x7 or larger (11 ms and more),
    median 5x5 with Otsu, Otsu alone.
-5. Try it on the real camera before trusting it: `python -m ar_wordsearch --source 1 --words data/words.txt --debug --denoise median --ksize 5`
+5. Try it on the real camera before trusting it: `python -m src --source 1 --words data/words.txt --debug --denoise median --ksize 5`
    and press `s` (with `l` for the label) to save snapshots under each condition.
 
 ## Not done, limits

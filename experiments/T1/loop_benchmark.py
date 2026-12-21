@@ -7,11 +7,11 @@ measure that on your own screen with the normal command and read timing.json.
 """
 import argparse
 import json
-from ar_wordsearch.app import LiveLoop
-from ar_wordsearch.contracts import Scene, TrackState
-from ar_wordsearch.factory import build
-from ar_wordsearch.render.renderer import AROverlayRenderer
-from ar_wordsearch.video.source import VideoSource
+from src.app import LiveLoop
+from src.contracts import Scene, TrackState
+from src.factory import build
+from src.render.renderer import AROverlayRenderer
+from src.video.source import VideoSource
 
 
 class NullController:

@@ -1,5 +1,5 @@
 import pytest
-from ar_wordsearch.video.timing import StageTimer
+from src.video.timing import StageTimer
 
 
 def test_median_fps_ignores_warmup_and_outliers():

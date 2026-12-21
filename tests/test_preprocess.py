@@ -1,8 +1,8 @@
 import cv2
 import numpy as np
 import pytest
-from ar_wordsearch.contracts import CELL
-from ar_wordsearch.video.preprocess import (BasicPreprocessor, ConfigurablePreprocessor, binarize, denoise)
+from src.contracts import CELL
+from src.video.preprocess import (BasicPreprocessor, ConfigurablePreprocessor, binarize, denoise)
 from experiments.T1.noise_blur_benchmark import Case, TemplateProbe, score_reading
 from tools.degrade import (gaussian_noise, light_gain, motion_blur, motion_blur_kernel, psnr, salt_pepper,
                            uneven_light)
@@ -145,7 +145,7 @@ def test_case_truth_matches_the_grid_and_reading_shows_the_otsu_failure():
 
 # ---- command line
 def test_command_line_options_reach_the_preprocessor():
-    from ar_wordsearch.__main__ import make_parser, make_preprocessor
+    from src.__main__ import make_parser, make_preprocessor
     ap = make_parser()
     base = make_preprocessor(ap.parse_args(["--words", "w.txt"]))
     assert isinstance(base, BasicPreprocessor)
@@ -157,7 +157,7 @@ def test_command_line_options_reach_the_preprocessor():
 
 
 def test_build_uses_the_given_preprocessor():
-    from ar_wordsearch.factory import build
+    from src.factory import build
     pre = ConfigurablePreprocessor("bilateral", 5, "otsu")
     controller, _ = build(["CAMERA"], preprocessor=pre)
     assert controller.detector.pre is pre

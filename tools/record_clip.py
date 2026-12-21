@@ -9,7 +9,7 @@ import time
 from pathlib import Path
 import cv2
 sys.path.insert(0, str(Path(__file__).resolve().parents[1]))
-from ar_wordsearch.video.source import SourceError, VideoSource  # noqa: E402
+from src.video.source import SourceError, VideoSource  # noqa: E402
 
 
 def main():

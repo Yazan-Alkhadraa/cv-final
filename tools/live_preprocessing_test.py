@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Live camera test for the existing ar_wordsearch T1 preprocessing pipeline.
+"""Live camera test for the existing src T1 preprocessing pipeline.
 
 Run from the repository root:
     python -u tools/live_preprocessing_test.py --camera 0 --backend v4l2
@@ -21,8 +21,8 @@ ROOT = Path(__file__).resolve().parents[1]
 import sys
 sys.path.insert(0, str(ROOT))
 
-from ar_wordsearch.video.preprocess import BasicPreprocessor
-from ar_wordsearch.grid.detector import ContourGridDetector
+from src.video.preprocess import BasicPreprocessor
+from src.grid.detector import ContourGridDetector
 
 
 def as_bgr(image: np.ndarray) -> np.ndarray:

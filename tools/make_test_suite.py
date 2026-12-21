@@ -14,8 +14,8 @@ Every degraded frame is made from a clean one by adding ONE controlled defect, a
 "reference": "../clean/bNN.png", so PSNR(degraded, reference) is well defined.
 
 Run any folder / clip with the app:
-    python -m ar_wordsearch --source data/suite/gaussian_noise --words data/suite/words.txt --loop
-    python -m ar_wordsearch --source data/suite/videos/rotating.mp4 --words data/suite/words.txt --loop
+    python -m src --source data/suite/gaussian_noise --words data/suite/words.txt --loop
+    python -m src --source data/suite/videos/rotating.mp4 --words data/suite/words.txt --loop
 """
 import argparse
 import json

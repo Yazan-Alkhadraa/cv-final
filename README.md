@@ -5,7 +5,7 @@ Classical computer vision only (Python, OpenCV, NumPy). No ML, no OCR, no pre-tr
 ## Run
     pip install -r requirements.txt
  
-    python -m ar_wordsearch --source 0 --words data/words.txt --debug
+    python -m src --source 0 --words data/words.txt --debug
 
 Keys: q/Esc quit, p or space pause, s snapshot (PNG + JSON in snapshots/), l set the snapshot label,
 h show/hide the FPS block, r reset. On exit `timing.json` holds the median FPS and per-stage times.
@@ -19,7 +19,7 @@ Pre-processing options: `--denoise none|gaussian|median|bilateral --ksize 5 --th
 
 Replay clips for regression tests (no camera needed):
     python tools/make_synthetic_video.py --out data/clips
-    python -m ar_wordsearch --source data/clips/rotating.mp4 --words data/words.txt --loop
+    python -m src --source data/clips/rotating.mp4 --words data/words.txt --loop
 Record real ones:  `python tools/record_clip.py --source 0 --out data/clips/still.mp4 --seconds 15`
 
 Noise / blur / lighting experiment (T1 part 2, about 10 minutes; `--parts A` for a quick look):
@@ -28,7 +28,7 @@ Noise / blur / lighting experiment (T1 part 2, about 10 minutes; `--parts A` for
 ## Work without waiting for teammates
     # fake the parts that do not exist yet, using one synthetic frame and its ground truth
     mkdir -p data/one && cp data/synth/000.png data/one/
-    python -m ar_wordsearch --source data/one --words data/words.txt \
+    python -m src --source data/one --words data/words.txt \
         --fake reader,searcher --truth data/synth/000.json
 (With --fake, an image folder loops until you press q.)
 
@@ -61,9 +61,9 @@ Run the following command from the project root directory.
 **Linux / WSL:**
 ```bash
 # مجلد صور
-python -m ar_wordsearch --source data/suite/uneven_light --words data/suite/words.txt --loop
+python -m src --source data/suite/uneven_light --words data/suite/words.txt --loop
 # فيديو
-python -m ar_wordsearch --source data/suite/videos/shaky_motion_blur.mp4 --words data/suite/words.txt --loop
+python -m src --source data/suite/videos/shaky_motion_blur.mp4 --words data/suite/words.txt --loop
 
 
 # مجموعات محددة فقط، وبدون فيديو

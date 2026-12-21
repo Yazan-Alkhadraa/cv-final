@@ -1,6 +1,6 @@
 import cv2
 from pathlib import Path
-from ar_wordsearch.video.preprocess import BasicPreprocessor
+from src.video.preprocess import BasicPreprocessor
 
 image_path = "data/examples/example_1.png"
 

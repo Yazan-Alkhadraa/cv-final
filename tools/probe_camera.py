@@ -15,7 +15,7 @@ import time
 from pathlib import Path
 import numpy as np
 sys.path.insert(0, str(Path(__file__).resolve().parents[1]))
-from ar_wordsearch.video.source import BACKENDS, LatestFrameGrabber, SourceError, backend_flag, open_camera, set_dynamic_framerate  # noqa: E402
+from src.video.source import BACKENDS, LatestFrameGrabber, SourceError, backend_flag, open_camera, set_dynamic_framerate  # noqa: E402
 
 
 def measure(cap, frames, work_ms, threaded):

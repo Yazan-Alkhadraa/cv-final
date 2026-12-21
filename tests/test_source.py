@@ -2,8 +2,8 @@ import time
 import cv2
 import numpy as np
 import pytest
-from ar_wordsearch.video import source as source_module
-from ar_wordsearch.video.source import (LatestFrameGrabber, SourceError, VideoSource, fourcc_to_int,
+from src.video import source as source_module
+from src.video.source import (LatestFrameGrabber, SourceError, VideoSource, fourcc_to_int,
                                         fourcc_to_str, open_camera)
 
 

@@ -1,9 +1,9 @@
 import numpy as np
 import pytest
-from ar_wordsearch.contracts import CELL
-from ar_wordsearch.grid.detector import ContourGridDetector
-from ar_wordsearch.grid.geometry import align_corners, cell_map, order_corners
-from ar_wordsearch.video.preprocess import BasicPreprocessor
+from src.contracts import CELL
+from src.grid.detector import ContourGridDetector
+from src.grid.geometry import align_corners, cell_map, order_corners
+from src.video.preprocess import BasicPreprocessor
 from tools.make_synthetic import sample
 
 detector = ContourGridDetector(BasicPreprocessor())
