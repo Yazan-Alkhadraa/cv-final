@@ -10,10 +10,10 @@ class StraightLineSearcher:
     def load_words(self):
         # تحديد مسار ملف الكلمات
         #file_path = Path(__file__).with_name("grid.txt")
-        #file_path = Path(__file__).with_name("words.txt")
+        file_path = Path(__file__).with_name("src/search/example1.txt")
         #file_path = Path(__file__).with_name("gardening.txt")
         #file_path = Path(__file__).with_name("photo_test.txt")
-        file_path = Path(__file__).with_name("coffe.txt")
+        #file_path = Path(__file__).with_name("coffe.txt")
         #file_path = Path(__file__).with_name("travel.txt")
         
         

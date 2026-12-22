@@ -3,17 +3,17 @@ import cv2 as cv
 from src.contracts import CELL
 from src.search.engine import StraightLineSearcher
 
-from .reader import TemplateLetterReader
+from ..src.reading.reader import TemplateLetterReader
 import numpy as np
 from sklearn.metrics import confusion_matrix
 import matplotlib.pyplot as plt
 
 # قراءة صورة الشبكة
 #image = cv.imread("src/reading/images/grid.jpg")
-#image = cv.imread("src/reading/images/example1.jpeg")
+image = cv.imread("src/reading/images/example1.jpeg")
 #image = cv.imread("src/reading/images/gardening.jpg")
 #image = cv.imread("src/reading/images/photo_test.jpg")
-image = cv.imread("src/reading/images/coffe.jpg")
+#image = cv.imread("src/reading/images/coffe.jpg")
 #image = cv.imread("src/reading/images/travel.jpg")
 
 
@@ -31,8 +31,8 @@ reader = TemplateLetterReader()
 # cols = 8
 
 #example1
-# rows = 10
-# cols = 10
+rows = 10
+cols = 10
 
 #gardening
 # rows = 18
@@ -43,8 +43,8 @@ reader = TemplateLetterReader()
 # cols = 17
 
 #coffee
-rows = 19
-cols = 19
+# rows = 19
+# cols = 19
 
 #travel
 # rows = 15
@@ -78,17 +78,21 @@ print("pred:", letter, conf, top3)
 cv.imwrite("debug_char_00.png", ch)
 cv.imwrite("debug_template_E.png", t)
         
-        
-
-results = reader.read(gray, rows, cols)
-#results = reader._read_with_skeleton(warped, rows, cols)
-
-
+   
+   
+   
 # إنشاء الباحث
 searcher = StraightLineSearcher()
 
 # تحميل الكلمات
 words = searcher.load_words()
+       
+
+#results = reader.read(gray, rows, cols)
+title, rotated, results, matches = reader._read_rotations(
+    gray, rows, cols, searcher, words
+)
+
 
 # البحث عن الكلمات في الشبكة المقروءة
 matches = searcher.search(results, words)
@@ -115,18 +119,18 @@ for match in matches:
 
 # الحروف الصحيحة لكل صف في الشبكة
 #هي لصورة example1
-# ground_truth = [
-#     "ELSBKQGBCN",
-#     "NGCHCERNBS",
-#     "DHDUUSR BSS".replace(" ", ""),
-#     "MBHEB R MNEJ".replace(" ", ""),
-#     "CAMERAROEN",   
-#     "PERDTESIJL",
-#     "IRVRTFDSSS",
-#     "XUILGLDIRW",
-#     "EXICSBTVGP",
-#     "LFVRRE NROC".replace(" ", "")
-# ]
+ground_truth = [
+    "ELSBKQGBCN",
+    "NGCHCERNBS",
+    "DHDUUSR BSS".replace(" ", ""),
+    "MBHEB R MNEJ".replace(" ", ""),
+    "CAMERAROEN",   
+    "PERDTESIJL",
+    "IRVRTFDSSS",
+    "XUILGLDIRW",
+    "EXICSBTVGP",
+    "LFVRRE NROC".replace(" ", "")
+]
 
 
 #هي لصورة 2026
@@ -193,27 +197,27 @@ for match in matches:
 
 
 #هي لصورة coffee_test
-ground_truth = [
-    "OPASTRIESIMCNSARNTL",
-    "ZOAQIOCMNPOUROVERWB",
-    "CGXYRBTQINUCNKZZSKP",
-    "CBVZIWPAAMACCHIATOJ",
-    "ZMNHSVQCRTFCEDEASFY",
-    "KAPATMIFGOQGVTTSYZQ",
-    "CAQVRRGBZPMBTSEEQOY",
-    "DRGJEMALSERAIRBEANS",
-    "AAAMTIANEELRPSXJOKR",
-    "BBARTCIFEDASFNPANPS",
-    "RIIXOFFFJBELZAPKODD",
-    "ECYSFOFYCAPPUCCINOU",
-    "WAOUCOQWLXQWMKLEYSU",
-    "IKMDCOYZJCFZNSINMZJ",
-    "NAEPCQTJOALMCREAMBO",
-    "GCIWPLYTJCAFFEMOCHA",
-    "IRGATHERINGUAZWUJDI",
-    "DFWEULSDARKROASTOIW",
-    "FRENCHPRESSUABYBFGY"
-]
+# ground_truth = [
+#     "OPASTRIESIMCNSARNTL",
+#     "ZOAQIOCMNPOUROVERWB",
+#     "CGXYRBTQINUCNKZZSKP",
+#     "CBVZIWPAAMACCHIATOJ",
+#     "ZMNHSVQCRTFCEDEASFY",
+#     "KAPATMIFGOQGVTTSYZQ",
+#     "CAQVRRGBZPMBTSEEQOY",
+#     "DRGJEMALSERAIRBEANS",
+#     "AAAMTIANEELRPSXJOKR",
+#     "BBARTCIFEDASFNPANPS",
+#     "RIIXOFFFJBELZAPKODD",
+#     "ECYSFOFYCAPPUCCINOU",
+#     "WAOUCOQWLXQWMKLEYSU",
+#     "IKMDCOYZJCFZNSINMZJ",
+#     "NAEPCQTJOALMCREAMBO",
+#     "GCIWPLYTJCAFFEMOCHA",
+#     "IRGATHERINGUAZWUJDI",
+#     "DFWEULSDARKROASTOIW",
+#     "FRENCHPRESSUABYBFGY"
+# ]
 
 
 

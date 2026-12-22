@@ -14,7 +14,7 @@ def build(words, fake=(), truth_path=None, preprocessor=None):
     truth = fakes.load_truth(truth_path) if fake else None
     detector = (
         fakes.FakeDetector(truth)
-        if "detector" in fake
+        if "detector" in fake   
         else ContourGridDetector(preprocessor or BasicPreprocessor())
     )
     reader = fakes.FakeReader(truth) if "reader" in fake else TemplateLetterReader()

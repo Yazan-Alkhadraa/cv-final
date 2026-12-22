@@ -4,7 +4,8 @@ import cv2 as cv
 import numpy as np 
 import os
 import matplotlib.pyplot as plt
-
+from sklearn.metrics import confusion_matrix
+from ..contracts import MatchStatus
 
 
 
@@ -846,7 +847,7 @@ class TemplateLetterReader:
             matches = searcher.search(results, words)
 
             found_count = sum(
-                match.status.value != "not_found"
+                match.status != MatchStatus.NOT_FOUND
                 for match in matches
             )
 
@@ -863,9 +864,8 @@ class TemplateLetterReader:
                 best_count = found_count
                 best_rotation = (title, rotated, results, matches)
 
-        print(f"\nBest Orientation: {best_rotation[0]}")
-        print(f"Found Words: {best_count}/{len(words)}")
-
+       
+        
         return best_rotation
 
     

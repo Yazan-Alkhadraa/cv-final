@@ -15,8 +15,20 @@ class TrackingController:
         if det is None:
             return Scene(TrackState.SEARCH)
         if not self.matches:
-            matrix = self.reader.read(det.warped, det.rows, det.cols)
-            self.matches = tuple(self.searcher.search(matrix, self.words))
+            best_rotation = self.reader._read_rotations(
+                det.warped,
+                det.rows,
+                det.cols,
+                self.searcher,
+                self.words
+            )
+
+            _, _, matrix, matches = best_rotation
+            self.matches = tuple(matches)
             self.version += 1
+            
+            print("\n=== Words ===", flush=True)
+            for match in self.matches:
+                print(f"{match.word} | {match.status.value} | {match.cells}", flush=True)
         return Scene(TrackState.TRACK, det.H_inv, det.rows, det.cols, self.matches,
                      result_version=self.version)
