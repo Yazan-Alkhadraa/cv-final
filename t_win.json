@@ -1,0 +1,35 @@
+{
+  "frames": 691,
+  "warmup_frames_skipped": 5,
+  "median_fps": 31.13,
+  "mean_fps": 30.09,
+  "slowest_5_percent_fps": 20.71,
+  "median_frame_ms": 32.13,
+  "stage_median_ms": {
+    "capture": 24.01,
+    "display": 2.43,
+    "render": 0.52,
+    "hud": 1.68,
+    "cam_wait": 0.01,
+    "decode": 32.02,
+    "process": 3.12
+  },
+  "meets_15_fps": true,
+  "stalls_over_100ms": 0,
+  "stall_time_s": 0,
+  "worst_frames": [],
+  "source": {
+    "source": "0",
+    "kind": "camera",
+    "mirror": false,
+    "threaded": true,
+    "warnings": [
+      "asked for MJPG but the camera gives YUY2: low FPS is likely at 720p (try another --backend)"
+    ],
+    "backend": "DSHOW",
+    "width": 640,
+    "height": 480,
+    "fourcc": "YUY2",
+    "fps_reported": 30.00003000003
+  }
+}

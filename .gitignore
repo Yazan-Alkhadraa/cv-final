@@ -3,3 +3,7 @@ __pycache__/
 data/synth/
 data/one/
 snapshot_*.png
+data/clips/
+snapshots/
+timing.json
+probe_camera.json

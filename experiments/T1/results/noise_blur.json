@@ -1,0 +1,2026 @@
+{
+  "A_filters": {
+    "noise_baseline_psnr": {
+      "gauss s=10": 32.01891502222448,
+      "gauss s=25": 24.15006708649517,
+      "salt&pepper 3%": 20.19216275673128
+    },
+    "filters": {
+      "gaussian 3x3": {
+        "ms": {
+          "640x480": 0.02695300008781487,
+          "960x540": 0.03754899989871774,
+          "1280x720": 0.05380299990065396
+        },
+        "psnr": {
+          "gauss s=10": 28.121188343396184,
+          "gauss s=25": 26.334945773530684,
+          "salt&pepper 3%": 25.387455618841585
+        },
+        "psnr_on_clean": 28.528431897746714
+      },
+      "gaussian 5x5": {
+        "ms": {
+          "640x480": 0.051127000006090384,
+          "960x540": 0.07293699991350877,
+          "1280x720": 0.11459999996077386
+        },
+        "psnr": {
+          "gauss s=10": 25.911022040580015,
+          "gauss s=25": 24.95882001657291,
+          "salt&pepper 3%": 24.757447945773638
+        },
+        "psnr_on_clean": 26.10055692273558
+      },
+      "gaussian 7x7": {
+        "ms": {
+          "640x480": 0.11326300000291667,
+          "960x540": 0.164082000082999,
+          "1280x720": 0.2984340003422403
+        },
+        "psnr": {
+          "gauss s=10": 23.89038981307125,
+          "gauss s=25": 23.339090781427714,
+          "salt&pepper 3%": 23.406293373807106
+        },
+        "psnr_on_clean": 23.995406939176217
+      },
+      "median 3x3": {
+        "ms": {
+          "640x480": 0.062135000007401686,
+          "960x540": 0.09865499987427029,
+          "1280x720": 0.14875399983793614
+        },
+        "psnr": {
+          "gauss s=10": 30.24680008184456,
+          "gauss s=25": 27.81679511762283,
+          "salt&pepper 3%": 29.962676897146473
+        },
+        "psnr_on_clean": 30.81765959438493
+      },
+      "median 5x5": {
+        "ms": {
+          "640x480": 0.5017100002078223,
+          "960x540": 0.71424499992645,
+          "1280x720": 1.1250160000599863
+        },
+        "psnr": {
+          "gauss s=10": 24.941116737519174,
+          "gauss s=25": 24.615262853812986,
+          "salt&pepper 3%": 24.703994092326397
+        },
+        "psnr_on_clean": 24.87067923858116
+      },
+      "median 7x7": {
+        "ms": {
+          "640x480": 8.384851999835519,
+          "960x540": 14.354662999721768,
+          "1280x720": 26.779535000059695
+        },
+        "psnr": {
+          "gauss s=10": 21.13424109532781,
+          "gauss s=25": 21.22127571870034,
+          "salt&pepper 3%": 20.925282168876482
+        },
+        "psnr_on_clean": 20.978382633490256
+      },
+      "bilateral d5": {
+        "ms": {
+          "640x480": 0.4336090000833792,
+          "960x540": 1.0244069999316707,
+          "1280x720": 1.4148089999252988
+        },
+        "psnr": {
+          "gauss s=10": 36.46841022065071,
+          "gauss s=25": 30.91244073254707,
+          "salt&pepper 3%": 21.447675615216255
+        },
+        "psnr_on_clean": 38.897009882647495
+      },
+      "bilateral d9": {
+        "ms": {
+          "640x480": 2.9026580000390823,
+          "960x540": 4.8445880001963815,
+          "1280x720": 8.498629999849072
+        },
+        "psnr": {
+          "gauss s=10": 35.284434929494516,
+          "gauss s=25": 31.325628085939407,
+          "salt&pepper 3%": 24.24008513345241
+        },
+        "psnr_on_clean": 36.328241292072285
+      }
+    },
+    "thresholds_ms": {
+      "otsu": {
+        "640x480": 0.19247500040364685,
+        "960x540": 0.3807319999395986,
+        "1280x720": 0.8098139996945974
+      },
+      "adaptive": {
+        "640x480": 1.2093730001652148,
+        "960x540": 1.9935719997192791,
+        "1280x720": 5.172958000002836
+      }
+    }
+  },
+  "N_noise_reading": {
+    "none": {
+      "none + otsu": {
+        "psnr": 99.0,
+        "ink_f1": 0.9643187681570312,
+        "letters": 0.9922222222222222,
+        "specks": 0.0,
+        "detected": null,
+        "corner_px": null
+      },
+      "none + adaptive": {
+        "psnr": 99.0,
+        "ink_f1": 0.935952910004936,
+        "letters": 0.9922222222222222,
+        "specks": 0.0011111111111111111,
+        "detected": null,
+        "corner_px": null
+      },
+      "gaussian 3x3 + otsu": {
+        "psnr": 28.528431897746714,
+        "ink_f1": 0.9497560925392684,
+        "letters": 0.987638888888889,
+        "specks": 0.14888888888888888,
+        "detected": null,
+        "corner_px": null
+      },
+      "gaussian 3x3 + adaptive": {
+        "psnr": 28.528431897746714,
+        "ink_f1": 0.9208808181806363,
+        "letters": 0.991111111111111,
+        "specks": 0.007916666666666667,
+        "detected": null,
+        "corner_px": null
+      },
+      "gaussian 5x5 + otsu": {
+        "psnr": 26.10055692273558,
+        "ink_f1": 0.9394097951275182,
+        "letters": 0.9714583333333334,
+        "specks": 0.7689583333333334,
+        "detected": null,
+        "corner_px": null
+      },
+      "gaussian 5x5 + adaptive": {
+        "psnr": 26.10055692273558,
+        "ink_f1": 0.9122787299165611,
+        "letters": 0.9804861111111112,
+        "specks": 0.003333333333333333,
+        "detected": null,
+        "corner_px": null
+      },
+      "median 3x3 + otsu": {
+        "psnr": 30.81765959438493,
+        "ink_f1": 0.9618735989620981,
+        "letters": 0.9847916666666666,
+        "specks": 0.0,
+        "detected": null,
+        "corner_px": null
+      },
+      "median 3x3 + adaptive": {
+        "psnr": 30.81765959438493,
+        "ink_f1": 0.9364679996828212,
+        "letters": 0.9877777777777778,
+        "specks": 0.0011111111111111111,
+        "detected": null,
+        "corner_px": null
+      },
+      "median 5x5 + otsu": {
+        "psnr": 24.87067923858116,
+        "ink_f1": 0.9526256819548711,
+        "letters": 0.9692361111111112,
+        "specks": 0.0,
+        "detected": null,
+        "corner_px": null
+      },
+      "median 5x5 + adaptive": {
+        "psnr": 24.87067923858116,
+        "ink_f1": 0.9397351171692079,
+        "letters": 0.9703472222222222,
+        "specks": 0.0,
+        "detected": null,
+        "corner_px": null
+      },
+      "bilateral d5 + otsu": {
+        "psnr": 38.897009882647495,
+        "ink_f1": 0.9676474317931059,
+        "letters": 0.9871527777777778,
+        "specks": 0.0,
+        "detected": null,
+        "corner_px": null
+      },
+      "bilateral d5 + adaptive": {
+        "psnr": 38.897009882647495,
+        "ink_f1": 0.9454828490694508,
+        "letters": 0.9911111111111112,
+        "specks": 0.0011111111111111111,
+        "detected": null,
+        "corner_px": null
+      },
+      "bilateral d9 + otsu": {
+        "psnr": 36.328241292072285,
+        "ink_f1": 0.9651140279384222,
+        "letters": 0.9714583333333334,
+        "specks": 0.6136111111111111,
+        "detected": null,
+        "corner_px": null
+      },
+      "bilateral d9 + adaptive": {
+        "psnr": 36.328241292072285,
+        "ink_f1": 0.9559037308520462,
+        "letters": 0.9747916666666667,
+        "specks": 0.0022222222222222222,
+        "detected": null,
+        "corner_px": null
+      }
+    },
+    "gauss s=10": {
+      "none + otsu": {
+        "psnr": 32.01891502222448,
+        "ink_f1": 0.9649486278485473,
+        "letters": 0.9911111111111112,
+        "specks": 0.0,
+        "detected": null,
+        "corner_px": null
+      },
+      "none + adaptive": {
+        "psnr": 32.01891502222448,
+        "ink_f1": 0.926990061843986,
+        "letters": 0.9922222222222222,
+        "specks": 5.547361111111112,
+        "detected": null,
+        "corner_px": null
+      },
+      "gaussian 3x3 + otsu": {
+        "psnr": 28.121188343396184,
+        "ink_f1": 0.950539958359714,
+        "letters": 0.9843055555555555,
+        "specks": 0.19527777777777777,
+        "detected": null,
+        "corner_px": null
+      },
+      "gaussian 3x3 + adaptive": {
+        "psnr": 28.121188343396184,
+        "ink_f1": 0.9207301784938197,
+        "letters": 0.99,
+        "specks": 0.3815277777777778,
+        "detected": null,
+        "corner_px": null
+      },
+      "gaussian 5x5 + otsu": {
+        "psnr": 25.911022040580015,
+        "ink_f1": 0.9402033330566387,
+        "letters": 0.9736805555555555,
+        "specks": 0.7945833333333334,
+        "detected": null,
+        "corner_px": null
+      },
+      "gaussian 5x5 + adaptive": {
+        "psnr": 25.911022040580015,
+        "ink_f1": 0.9128140655554575,
+        "letters": 0.9804861111111112,
+        "specks": 0.03770833333333334,
+        "detected": null,
+        "corner_px": null
+      },
+      "median 3x3 + otsu": {
+        "psnr": 30.24680008184456,
+        "ink_f1": 0.9620451470002271,
+        "letters": 0.9836805555555556,
+        "specks": 0.0,
+        "detected": null,
+        "corner_px": null
+      },
+      "median 3x3 + adaptive": {
+        "psnr": 30.24680008184456,
+        "ink_f1": 0.9366884939387522,
+        "letters": 0.9922222222222222,
+        "specks": 0.1795138888888889,
+        "detected": null,
+        "corner_px": null
+      },
+      "median 5x5 + otsu": {
+        "psnr": 24.941116737519174,
+        "ink_f1": 0.952524351166144,
+        "letters": 0.9703472222222222,
+        "specks": 0.0,
+        "detected": null,
+        "corner_px": null
+      },
+      "median 5x5 + adaptive": {
+        "psnr": 24.941116737519174,
+        "ink_f1": 0.9403616031432035,
+        "letters": 0.9703472222222222,
+        "specks": 0.0,
+        "detected": null,
+        "corner_px": null
+      },
+      "bilateral d5 + otsu": {
+        "psnr": 36.46841022065071,
+        "ink_f1": 0.9689811537487165,
+        "letters": 0.9860416666666667,
+        "specks": 0.0011111111111111111,
+        "detected": null,
+        "corner_px": null
+      },
+      "bilateral d5 + adaptive": {
+        "psnr": 36.46841022065071,
+        "ink_f1": 0.946319743668856,
+        "letters": 0.99,
+        "specks": 0.014097222222222223,
+        "detected": null,
+        "corner_px": null
+      },
+      "bilateral d9 + otsu": {
+        "psnr": 35.284434929494516,
+        "ink_f1": 0.9651072966944345,
+        "letters": 0.9725694444444445,
+        "specks": 0.8014583333333333,
+        "detected": null,
+        "corner_px": null
+      },
+      "bilateral d9 + adaptive": {
+        "psnr": 35.284434929494516,
+        "ink_f1": 0.956194784305833,
+        "letters": 0.9747916666666667,
+        "specks": 0.0033333333333333335,
+        "detected": null,
+        "corner_px": null
+      }
+    },
+    "gauss s=25": {
+      "none + otsu": {
+        "psnr": 24.15006708649517,
+        "ink_f1": 0.9659283196117872,
+        "letters": 0.9876388888888888,
+        "specks": 0.0,
+        "detected": null,
+        "corner_px": null
+      },
+      "none + adaptive": {
+        "psnr": 24.15006708649517,
+        "ink_f1": 0.7893034329241067,
+        "letters": 0.991111111111111,
+        "specks": 33.48166666666667,
+        "detected": null,
+        "corner_px": null
+      },
+      "gaussian 3x3 + otsu": {
+        "psnr": 26.334945773530684,
+        "ink_f1": 0.9508263350423498,
+        "letters": 0.9843055555555555,
+        "specks": 0.25590277777777776,
+        "detected": null,
+        "corner_px": null
+      },
+      "gaussian 3x3 + adaptive": {
+        "psnr": 26.334945773530684,
+        "ink_f1": 0.8429334342854192,
+        "letters": 0.9882638888888889,
+        "specks": 14.345208333333334,
+        "detected": null,
+        "corner_px": null
+      },
+      "gaussian 5x5 + otsu": {
+        "psnr": 24.95882001657291,
+        "ink_f1": 0.9398493039519223,
+        "letters": 0.9759027777777778,
+        "specks": 0.8479861111111111,
+        "detected": null,
+        "corner_px": null
+      },
+      "gaussian 5x5 + adaptive": {
+        "psnr": 24.95882001657291,
+        "ink_f1": 0.8720135816554957,
+        "letters": 0.9793750000000001,
+        "specks": 7.034861111111111,
+        "detected": null,
+        "corner_px": null
+      },
+      "median 3x3 + otsu": {
+        "psnr": 27.81679511762283,
+        "ink_f1": 0.9616293608973947,
+        "letters": 0.9854166666666666,
+        "specks": 0.0,
+        "detected": null,
+        "corner_px": null
+      },
+      "median 3x3 + adaptive": {
+        "psnr": 27.81679511762283,
+        "ink_f1": 0.8632020257767827,
+        "letters": 0.9882638888888889,
+        "specks": 10.514513888888889,
+        "detected": null,
+        "corner_px": null
+      },
+      "median 5x5 + otsu": {
+        "psnr": 24.615262853812986,
+        "ink_f1": 0.9515031574514502,
+        "letters": 0.9703472222222222,
+        "specks": 0.0,
+        "detected": null,
+        "corner_px": null
+      },
+      "median 5x5 + adaptive": {
+        "psnr": 24.615262853812986,
+        "ink_f1": 0.9250169280482929,
+        "letters": 0.9703472222222222,
+        "specks": 1.8175000000000003,
+        "detected": null,
+        "corner_px": null
+      },
+      "bilateral d5 + otsu": {
+        "psnr": 30.91244073254707,
+        "ink_f1": 0.9685234529862539,
+        "letters": 0.9843055555555555,
+        "specks": 0.012222222222222223,
+        "detected": null,
+        "corner_px": null
+      },
+      "bilateral d5 + adaptive": {
+        "psnr": 30.91244073254707,
+        "ink_f1": 0.9077948639887115,
+        "letters": 0.9865277777777778,
+        "specks": 5.561527777777777,
+        "detected": null,
+        "corner_px": null
+      },
+      "bilateral d9 + otsu": {
+        "psnr": 31.325628085939407,
+        "ink_f1": 0.9620158121105407,
+        "letters": 0.9725694444444445,
+        "specks": 1.1590972222222222,
+        "detected": null,
+        "corner_px": null
+      },
+      "bilateral d9 + adaptive": {
+        "psnr": 31.325628085939407,
+        "ink_f1": 0.9546555524823592,
+        "letters": 0.9725694444444445,
+        "specks": 0.09340277777777778,
+        "detected": null,
+        "corner_px": null
+      }
+    },
+    "gauss s=50": {
+      "none + otsu": {
+        "psnr": 18.23433600729156,
+        "ink_f1": 0.9588981607000433,
+        "letters": 0.989375,
+        "specks": 0.08354166666666667,
+        "detected": null,
+        "corner_px": null
+      },
+      "none + adaptive": {
+        "psnr": 18.23433600729156,
+        "ink_f1": 0.6190712651496724,
+        "letters": 0.9820833333333334,
+        "specks": 38.24194444444444,
+        "detected": null,
+        "corner_px": null
+      },
+      "gaussian 3x3 + otsu": {
+        "psnr": 22.947481267121255,
+        "ink_f1": 0.9474540785497074,
+        "letters": 0.9831944444444445,
+        "specks": 0.43937500000000007,
+        "detected": null,
+        "corner_px": null
+      },
+      "gaussian 3x3 + adaptive": {
+        "psnr": 22.947481267121255,
+        "ink_f1": 0.6702358149206968,
+        "letters": 0.9798611111111112,
+        "specks": 21.468819444444446,
+        "detected": null,
+        "corner_px": null
+      },
+      "gaussian 5x5 + otsu": {
+        "psnr": 22.731243308691315,
+        "ink_f1": 0.9368749727946504,
+        "letters": 0.9792361111111111,
+        "specks": 0.8321527777777777,
+        "detected": null,
+        "corner_px": null
+      },
+      "gaussian 5x5 + adaptive": {
+        "psnr": 22.731243308691315,
+        "ink_f1": 0.7147555009247876,
+        "letters": 0.9798611111111111,
+        "specks": 13.906875,
+        "detected": null,
+        "corner_px": null
+      },
+      "median 3x3 + otsu": {
+        "psnr": 23.68448583510868,
+        "ink_f1": 0.9564501006415037,
+        "letters": 0.9843055555555555,
+        "specks": 0.008402777777777778,
+        "detected": null,
+        "corner_px": null
+      },
+      "median 3x3 + adaptive": {
+        "psnr": 23.68448583510868,
+        "ink_f1": 0.6855979568145016,
+        "letters": 0.9820833333333334,
+        "specks": 16.718958333333333,
+        "detected": null,
+        "corner_px": null
+      },
+      "median 5x5 + otsu": {
+        "psnr": 23.161658637600212,
+        "ink_f1": 0.9470691580079235,
+        "letters": 0.9703472222222222,
+        "specks": 0.003333333333333333,
+        "detected": null,
+        "corner_px": null
+      },
+      "median 5x5 + adaptive": {
+        "psnr": 23.161658637600212,
+        "ink_f1": 0.7955831105110718,
+        "letters": 0.9703472222222222,
+        "specks": 6.391736111111111,
+        "detected": null,
+        "corner_px": null
+      },
+      "bilateral d5 + otsu": {
+        "psnr": 23.7929235273388,
+        "ink_f1": 0.9614762435478279,
+        "letters": 0.9876388888888888,
+        "specks": 0.10298611111111111,
+        "detected": null,
+        "corner_px": null
+      },
+      "bilateral d5 + adaptive": {
+        "psnr": 23.7929235273388,
+        "ink_f1": 0.7374195646130635,
+        "letters": 0.9843055555555555,
+        "specks": 12.524236111111112,
+        "detected": null,
+        "corner_px": null
+      },
+      "bilateral d9 + otsu": {
+        "psnr": 25.646218639960452,
+        "ink_f1": 0.9521011231167569,
+        "letters": 0.9725694444444445,
+        "specks": 1.2627083333333333,
+        "detected": null,
+        "corner_px": null
+      },
+      "bilateral d9 + adaptive": {
+        "psnr": 25.646218639960452,
+        "ink_f1": 0.9029630203957817,
+        "letters": 0.9765277777777778,
+        "specks": 1.9259027777777777,
+        "detected": null,
+        "corner_px": null
+      }
+    },
+    "salt&pepper 3%": {
+      "none + otsu": {
+        "psnr": 20.19216275673128,
+        "ink_f1": 0.8986714535312585,
+        "letters": 0.9882638888888889,
+        "specks": 9.708402777777778,
+        "detected": null,
+        "corner_px": null
+      },
+      "none + adaptive": {
+        "psnr": 20.19216275673128,
+        "ink_f1": 0.8083691540398986,
+        "letters": 0.989375,
+        "specks": 1.148125,
+        "detected": null,
+        "corner_px": null
+      },
+      "gaussian 3x3 + otsu": {
+        "psnr": 25.387455618841585,
+        "ink_f1": 0.9010511473290268,
+        "letters": 0.9838194444444446,
+        "specks": 9.729583333333332,
+        "detected": null,
+        "corner_px": null
+      },
+      "gaussian 3x3 + adaptive": {
+        "psnr": 25.387455618841585,
+        "ink_f1": 0.7765884472354071,
+        "letters": 0.9871527777777778,
+        "specks": 0.773888888888889,
+        "detected": null,
+        "corner_px": null
+      },
+      "gaussian 5x5 + otsu": {
+        "psnr": 24.757447945773638,
+        "ink_f1": 0.9214827449400103,
+        "letters": 0.9731944444444445,
+        "specks": 4.257986111111111,
+        "detected": null,
+        "corner_px": null
+      },
+      "gaussian 5x5 + adaptive": {
+        "psnr": 24.757447945773638,
+        "ink_f1": 0.7564248423085331,
+        "letters": 0.9804861111111112,
+        "specks": 0.7727777777777778,
+        "detected": null,
+        "corner_px": null
+      },
+      "median 3x3 + otsu": {
+        "psnr": 29.962676897146473,
+        "ink_f1": 0.9404975768934715,
+        "letters": 0.9882638888888889,
+        "specks": 3.1396527777777776,
+        "detected": null,
+        "corner_px": null
+      },
+      "median 3x3 + adaptive": {
+        "psnr": 29.962676897146473,
+        "ink_f1": 0.8255961645993365,
+        "letters": 0.9882638888888889,
+        "specks": 3.1058333333333334,
+        "detected": null,
+        "corner_px": null
+      },
+      "median 5x5 + otsu": {
+        "psnr": 24.703994092326397,
+        "ink_f1": 0.9432012815985846,
+        "letters": 0.9681250000000001,
+        "specks": 0.06569444444444444,
+        "detected": null,
+        "corner_px": null
+      },
+      "median 5x5 + adaptive": {
+        "psnr": 24.703994092326397,
+        "ink_f1": 0.8838737363738149,
+        "letters": 0.9725694444444445,
+        "specks": 4.323194444444445,
+        "detected": null,
+        "corner_px": null
+      },
+      "bilateral d5 + otsu": {
+        "psnr": 21.447675615216255,
+        "ink_f1": 0.9146753651293833,
+        "letters": 0.9882638888888889,
+        "specks": 9.825277777777778,
+        "detected": null,
+        "corner_px": null
+      },
+      "bilateral d5 + adaptive": {
+        "psnr": 21.447675615216255,
+        "ink_f1": 0.8278040445202616,
+        "letters": 0.9882638888888889,
+        "specks": 2.198611111111111,
+        "detected": null,
+        "corner_px": null
+      },
+      "bilateral d9 + otsu": {
+        "psnr": 24.24008513345241,
+        "ink_f1": 0.9471039965113244,
+        "letters": 0.9765277777777778,
+        "specks": 6.411319444444445,
+        "detected": null,
+        "corner_px": null
+      },
+      "bilateral d9 + adaptive": {
+        "psnr": 24.24008513345241,
+        "ink_f1": 0.8529423651865118,
+        "letters": 0.9747916666666667,
+        "specks": 4.674097222222223,
+        "detected": null,
+        "corner_px": null
+      }
+    },
+    "salt&pepper 10%": {
+      "none + otsu": {
+        "psnr": 14.944880759089532,
+        "ink_f1": 0.7580777367373157,
+        "letters": 0.9809722222222221,
+        "specks": 25.10965277777778,
+        "detected": null,
+        "corner_px": null
+      },
+      "none + adaptive": {
+        "psnr": 14.944880759089532,
+        "ink_f1": 0.6273291283909569,
+        "letters": 0.9860416666666667,
+        "specks": 4.140486111111111,
+        "detected": null,
+        "corner_px": null
+      },
+      "gaussian 3x3 + otsu": {
+        "psnr": 21.68775164440023,
+        "ink_f1": 0.7722635533008887,
+        "letters": 0.9770138888888888,
+        "specks": 25.317083333333336,
+        "detected": null,
+        "corner_px": null
+      },
+      "gaussian 3x3 + adaptive": {
+        "psnr": 21.68775164440023,
+        "ink_f1": 0.5955419846192607,
+        "letters": 0.9827083333333333,
+        "specks": 2.7107638888888888,
+        "detected": null,
+        "corner_px": null
+      },
+      "gaussian 5x5 + otsu": {
+        "psnr": 22.33091100640421,
+        "ink_f1": 0.8458343094414292,
+        "letters": 0.9793750000000001,
+        "specks": 13.383680555555555,
+        "detected": null,
+        "corner_px": null
+      },
+      "gaussian 5x5 + adaptive": {
+        "psnr": 22.33091100640421,
+        "ink_f1": 0.5774028681279696,
+        "letters": 0.9771527777777778,
+        "specks": 2.613680555555556,
+        "detected": null,
+        "corner_px": null
+      },
+      "median 3x3 + otsu": {
+        "psnr": 28.10040536167718,
+        "ink_f1": 0.8558411194577996,
+        "letters": 0.978125,
+        "specks": 12.811180555555556,
+        "detected": null,
+        "corner_px": null
+      },
+      "median 3x3 + adaptive": {
+        "psnr": 28.10040536167718,
+        "ink_f1": 0.6502365265243106,
+        "letters": 0.9838194444444445,
+        "specks": 8.084652777777778,
+        "detected": null,
+        "corner_px": null
+      },
+      "median 5x5 + otsu": {
+        "psnr": 24.283196864669133,
+        "ink_f1": 0.9158961302973808,
+        "letters": 0.9714583333333333,
+        "specks": 0.9784722222222222,
+        "detected": null,
+        "corner_px": null
+      },
+      "median 5x5 + adaptive": {
+        "psnr": 24.283196864669133,
+        "ink_f1": 0.7378030703168699,
+        "letters": 0.9697222222222223,
+        "specks": 8.047708333333333,
+        "detected": null,
+        "corner_px": null
+      },
+      "bilateral d5 + otsu": {
+        "psnr": 15.994547550307304,
+        "ink_f1": 0.7895270355572397,
+        "letters": 0.9798611111111111,
+        "specks": 25.970555555555556,
+        "detected": null,
+        "corner_px": null
+      },
+      "bilateral d5 + adaptive": {
+        "psnr": 15.994547550307304,
+        "ink_f1": 0.6589159591313354,
+        "letters": 0.9838194444444444,
+        "specks": 7.836527777777777,
+        "detected": null,
+        "corner_px": null
+      },
+      "bilateral d9 + otsu": {
+        "psnr": 18.498393662904068,
+        "ink_f1": 0.8855210701295385,
+        "letters": 0.9719444444444445,
+        "specks": 22.60048611111111,
+        "detected": null,
+        "corner_px": null
+      },
+      "bilateral d9 + adaptive": {
+        "psnr": 18.498393662904068,
+        "ink_f1": 0.6969150683258186,
+        "letters": 0.977638888888889,
+        "specks": 14.541875,
+        "detected": null,
+        "corner_px": null
+      }
+    }
+  },
+  "B_lighting": {
+    "none": {
+      "none + otsu": {
+        "psnr": 37.77408843020846,
+        "ink_f1": 0.9651396414566646,
+        "letters": 0.9945750779478459,
+        "specks": 0.001171875,
+        "detected": 1.0,
+        "corner_px": 1.9457679986953735
+      },
+      "none + adaptive": {
+        "psnr": 37.77408843020846,
+        "ink_f1": 0.9378185599455128,
+        "letters": 1.0,
+        "specks": 0.04353052687521343,
+        "detected": 1.0,
+        "corner_px": 2.026000142097473
+      },
+      "gaussian 3x3 + otsu": {
+        "psnr": 28.788911575570033,
+        "ink_f1": 0.9511228305296168,
+        "letters": 0.9787580999300607,
+        "specks": 0.1715905460248695,
+        "detected": 1.0,
+        "corner_px": 2.1693999767303467
+      },
+      "gaussian 3x3 + adaptive": {
+        "psnr": 28.788911575570033,
+        "ink_f1": 0.9207855777256402,
+        "letters": 0.9995824652777777,
+        "specks": 0.008287232856333027,
+        "detected": 1.0,
+        "corner_px": 1.95762038230896
+      },
+      "gaussian 5x5 + otsu": {
+        "psnr": 26.401059241243843,
+        "ink_f1": 0.9405850927062162,
+        "letters": 0.9497205529598892,
+        "specks": 0.9117348081133748,
+        "detected": 1.0,
+        "corner_px": 2.5743199586868286
+      },
+      "gaussian 5x5 + adaptive": {
+        "psnr": 26.401059241243843,
+        "ink_f1": 0.9118763713915641,
+        "letters": 0.995258237670068,
+        "specks": 0.004600288128528118,
+        "detected": 1.0,
+        "corner_px": 2.117154359817505
+      },
+      "median 3x3 + otsu": {
+        "psnr": 31.45391775924663,
+        "ink_f1": 0.96213725217674,
+        "letters": 0.9863140943877552,
+        "specks": 0.00078125,
+        "detected": 1.0,
+        "corner_px": 2.1175822019577026
+      },
+      "median 3x3 + adaptive": {
+        "psnr": 31.45391775924663,
+        "ink_f1": 0.9386318779948969,
+        "letters": 0.9981285785147392,
+        "specks": 0.0007324263038548752,
+        "detected": 1.0,
+        "corner_px": 2.102614402770996
+      },
+      "median 5x5 + otsu": {
+        "psnr": 25.388408165008478,
+        "ink_f1": 0.9526519428894371,
+        "letters": 0.948040126154517,
+        "specks": 0.0,
+        "detected": 0.85,
+        "corner_px": 2.6219098567962646
+      },
+      "median 5x5 + adaptive": {
+        "psnr": 25.388408165008478,
+        "ink_f1": 0.9423373637552797,
+        "letters": 0.9732567131208645,
+        "specks": 0.0,
+        "detected": 1.0,
+        "corner_px": 2.429779887199402
+      },
+      "bilateral d5 + otsu": {
+        "psnr": 38.15018685427587,
+        "ink_f1": 0.9684943086403305,
+        "letters": 0.9933484091553287,
+        "specks": 0.00703125,
+        "detected": 1.0,
+        "corner_px": 2.026000142097473
+      },
+      "bilateral d5 + adaptive": {
+        "psnr": 38.15018685427587,
+        "ink_f1": 0.947528240920507,
+        "letters": 0.9991649305555554,
+        "specks": 0.0008679492630385488,
+        "detected": 1.0,
+        "corner_px": 2.040735602378845
+      },
+      "bilateral d9 + otsu": {
+        "psnr": 36.25961102674803,
+        "ink_f1": 0.9657476985343104,
+        "letters": 0.9753989407646687,
+        "specks": 0.7068487341010806,
+        "detected": 1.0,
+        "corner_px": 2.0260037183761597
+      },
+      "bilateral d9 + adaptive": {
+        "psnr": 36.25961102674803,
+        "ink_f1": 0.9581513035009832,
+        "letters": 0.9899469068877552,
+        "specks": 0.002213222789115646,
+        "detected": 1.0,
+        "corner_px": 2.0260037183761597
+      }
+    },
+    "ramp": {
+      "none + otsu": {
+        "psnr": 37.48924255308442,
+        "ink_f1": 0.9619760039596447,
+        "letters": 0.9899768776298419,
+        "specks": 0.0008888888888888889,
+        "detected": 1.0,
+        "corner_px": 1.9942346215248108
+      },
+      "none + adaptive": {
+        "psnr": 37.48924255308442,
+        "ink_f1": 0.9424467699796581,
+        "letters": 0.9998046875,
+        "specks": 0.07963061060843486,
+        "detected": 1.0,
+        "corner_px": 2.0196146965026855
+      },
+      "gaussian 3x3 + otsu": {
+        "psnr": 31.45197290436829,
+        "ink_f1": 0.9455585435183878,
+        "letters": 0.9770614793336343,
+        "specks": 0.5009589205840741,
+        "detected": 1.0,
+        "corner_px": 2.206081986427307
+      },
+      "gaussian 3x3 + adaptive": {
+        "psnr": 31.45197290436829,
+        "ink_f1": 0.9270501940103097,
+        "letters": 0.9998046875,
+        "specks": 0.015786783876654942,
+        "detected": 1.0,
+        "corner_px": 1.9567732214927673
+      },
+      "gaussian 5x5 + otsu": {
+        "psnr": 29.123407239872172,
+        "ink_f1": 0.9318538990655119,
+        "letters": 0.9578722847941414,
+        "specks": 0.9728856121830388,
+        "detected": 1.0,
+        "corner_px": 2.247757315635681
+      },
+      "gaussian 5x5 + adaptive": {
+        "psnr": 29.123407239872172,
+        "ink_f1": 0.9183760220558221,
+        "letters": 0.996734481292517,
+        "specks": 0.010968054783778125,
+        "detected": 1.0,
+        "corner_px": 2.065066337585449
+      },
+      "median 3x3 + otsu": {
+        "psnr": 33.93719733999974,
+        "ink_f1": 0.9582860936452743,
+        "letters": 0.9816649767045311,
+        "specks": 0.00022222222222222223,
+        "detected": 1.0,
+        "corner_px": 2.1269397735595703
+      },
+      "median 3x3 + adaptive": {
+        "psnr": 33.93719733999974,
+        "ink_f1": 0.943751453919633,
+        "letters": 0.9989965277777777,
+        "specks": 0.0009277388038548752,
+        "detected": 1.0,
+        "corner_px": 2.2215328216552734
+      },
+      "median 5x5 + otsu": {
+        "psnr": 28.107110699943394,
+        "ink_f1": 0.9481784152206709,
+        "letters": 0.9465496636425341,
+        "specks": 0.00022222222222222223,
+        "detected": 0.6,
+        "corner_px": 2.5826632976531982
+      },
+      "median 5x5 + adaptive": {
+        "psnr": 28.107110699943394,
+        "ink_f1": 0.947612912499582,
+        "letters": 0.9771775159719637,
+        "specks": 0.0001953125,
+        "detected": 0.95,
+        "corner_px": 2.448962926864624
+      },
+      "bilateral d5 + otsu": {
+        "psnr": 39.72021562892868,
+        "ink_f1": 0.9611873970438344,
+        "letters": 0.9825792268412226,
+        "specks": 0.08186734693877551,
+        "detected": 1.0,
+        "corner_px": 1.956137239933014
+      },
+      "bilateral d5 + adaptive": {
+        "psnr": 39.72021562892868,
+        "ink_f1": 0.9485802231012469,
+        "letters": 0.9993871527777778,
+        "specks": 0.004666028911564626,
+        "detected": 1.0,
+        "corner_px": 2.03953218460083
+      },
+      "bilateral d9 + otsu": {
+        "psnr": 34.4449962469903,
+        "ink_f1": 0.9407993723814858,
+        "letters": 0.9514330314881743,
+        "specks": 1.9597213189327718,
+        "detected": 1.0,
+        "corner_px": 1.984523892402649
+      },
+      "bilateral d9 + adaptive": {
+        "psnr": 34.4449962469903,
+        "ink_f1": 0.9526484675175746,
+        "letters": 0.9837458191609978,
+        "specks": 0.011036562279368951,
+        "detected": 1.0,
+        "corner_px": 1.9163938760757446
+      }
+    },
+    "spot": {
+      "none + otsu": {
+        "psnr": 37.50034493881344,
+        "ink_f1": 0.9574944188936654,
+        "letters": 0.9888114154692393,
+        "specks": 0.0044921875,
+        "detected": 1.0,
+        "corner_px": 2.0744019746780396
+      },
+      "none + adaptive": {
+        "psnr": 37.50034493881344,
+        "ink_f1": 0.9397403453633464,
+        "letters": 1.0,
+        "specks": 0.07507534139079676,
+        "detected": 1.0,
+        "corner_px": 2.0190422534942627
+      },
+      "gaussian 3x3 + otsu": {
+        "psnr": 30.125594154905436,
+        "ink_f1": 0.9401396185374178,
+        "letters": 0.9768238755033393,
+        "specks": 0.40625390145996104,
+        "detected": 1.0,
+        "corner_px": 2.342811107635498
+      },
+      "gaussian 3x3 + adaptive": {
+        "psnr": 30.125594154905436,
+        "ink_f1": 0.9234010325992095,
+        "letters": 0.9998046875,
+        "specks": 0.010708081002598985,
+        "detected": 1.0,
+        "corner_px": 1.9270586967468262
+      },
+      "gaussian 5x5 + otsu": {
+        "psnr": 27.75704878541053,
+        "ink_f1": 0.9261872467042279,
+        "letters": 0.9616581982177428,
+        "specks": 0.7699755449875278,
+        "detected": 1.0,
+        "corner_px": 2.728867530822754
+      },
+      "gaussian 5x5 + adaptive": {
+        "psnr": 27.75704878541053,
+        "ink_f1": 0.9145018121043625,
+        "letters": 0.99526420776644,
+        "specks": 0.008970523961876361,
+        "detected": 1.0,
+        "corner_px": 2.0927845239639282
+      },
+      "median 3x3 + otsu": {
+        "psnr": 32.71831353810566,
+        "ink_f1": 0.9537235383896748,
+        "letters": 0.9801732242164987,
+        "specks": 0.005078125,
+        "detected": 1.0,
+        "corner_px": 2.2392882108688354
+      },
+      "median 3x3 + adaptive": {
+        "psnr": 32.71831353810566,
+        "ink_f1": 0.9407370418328365,
+        "letters": 0.9983508007369615,
+        "specks": 0.0011828408446712016,
+        "detected": 1.0,
+        "corner_px": 2.1444610357284546
+      },
+      "median 5x5 + otsu": {
+        "psnr": 26.720673535008284,
+        "ink_f1": 0.9421253019340871,
+        "letters": 0.9509674922939653,
+        "specks": 0.003125,
+        "detected": 0.7,
+        "corner_px": 2.6728572845458984
+      },
+      "median 5x5 + adaptive": {
+        "psnr": 26.720673535008284,
+        "ink_f1": 0.9445428705518086,
+        "letters": 0.9737731285799546,
+        "specks": 0.000390625,
+        "detected": 1.0,
+        "corner_px": 2.4531517028808594
+      },
+      "bilateral d5 + otsu": {
+        "psnr": 38.7414161110176,
+        "ink_f1": 0.9592488377652388,
+        "letters": 0.983657096449965,
+        "specks": 0.0158203125,
+        "detected": 1.0,
+        "corner_px": 2.2221524715423584
+      },
+      "bilateral d5 + adaptive": {
+        "psnr": 38.7414161110176,
+        "ink_f1": 0.9479656196428872,
+        "letters": 0.9995824652777777,
+        "specks": 0.0026017501366917576,
+        "detected": 1.0,
+        "corner_px": 2.0190422534942627
+      },
+      "bilateral d9 + otsu": {
+        "psnr": 35.49949362634011,
+        "ink_f1": 0.9511016705737083,
+        "letters": 0.964302710910595,
+        "specks": 1.1316472393118302,
+        "detected": 0.95,
+        "corner_px": 2.825176239013672
+      },
+      "bilateral d9 + adaptive": {
+        "psnr": 35.49949362634011,
+        "ink_f1": 0.9555091211773364,
+        "letters": 0.9877008042800455,
+        "specks": 0.006553210527855674,
+        "detected": 1.0,
+        "corner_px": 2.0190227031707764
+      }
+    },
+    "shadow": {
+      "none + otsu": {
+        "psnr": 37.627462221177495,
+        "ink_f1": 0.317651238834856,
+        "letters": 0.5037654566246312,
+        "specks": 0.21745860305673412,
+        "detected": 0.0,
+        "corner_px": null
+      },
+      "none + adaptive": {
+        "psnr": 37.627462221177495,
+        "ink_f1": 0.9447744489430592,
+        "letters": 1.0,
+        "specks": 0.07833355193093111,
+        "detected": 1.0,
+        "corner_px": 2.0387920141220093
+      },
+      "gaussian 3x3 + otsu": {
+        "psnr": 31.167490946548604,
+        "ink_f1": 0.31633883542711966,
+        "letters": 0.492592062081903,
+        "specks": 0.0514879098815631,
+        "detected": 0.0,
+        "corner_px": null
+      },
+      "gaussian 3x3 + adaptive": {
+        "psnr": 31.167490946548604,
+        "ink_f1": 0.9303929915275366,
+        "letters": 0.9998046875,
+        "specks": 0.04490128805010017,
+        "detected": 1.0,
+        "corner_px": 1.925477385520935
+      },
+      "gaussian 5x5 + otsu": {
+        "psnr": 28.828489100303404,
+        "ink_f1": 0.31550484168426896,
+        "letters": 0.4815535696514561,
+        "specks": 0.053348759794844956,
+        "detected": 0.0,
+        "corner_px": null
+      },
+      "gaussian 5x5 + adaptive": {
+        "psnr": 28.828489100303404,
+        "ink_f1": 0.9226549257093829,
+        "letters": 0.9970539257369616,
+        "specks": 0.054214552733895374,
+        "detected": 1.0,
+        "corner_px": 2.038429856300354
+      },
+      "median 3x3 + otsu": {
+        "psnr": 33.839975156787546,
+        "ink_f1": 0.31749247647527334,
+        "letters": 0.4939974440263474,
+        "specks": 0.03458697106878873,
+        "detected": 0.0,
+        "corner_px": null
+      },
+      "median 3x3 + adaptive": {
+        "psnr": 33.839975156787546,
+        "ink_f1": 0.946139619089923,
+        "letters": 0.998828125,
+        "specks": 0.0037466091219525285,
+        "detected": 1.0,
+        "corner_px": 2.174683451652527
+      },
+      "median 5x5 + otsu": {
+        "psnr": 27.919774764863167,
+        "ink_f1": 0.3166057517558715,
+        "letters": 0.4828561921784325,
+        "specks": 0.0010363520408163264,
+        "detected": 0.0,
+        "corner_px": null
+      },
+      "median 5x5 + adaptive": {
+        "psnr": 27.919774764863167,
+        "ink_f1": 0.9493454311579143,
+        "letters": 0.9788912592430326,
+        "specks": 0.0025637682772813265,
+        "detected": 0.9,
+        "corner_px": 2.356420159339905
+      },
+      "bilateral d5 + otsu": {
+        "psnr": 38.74315648981846,
+        "ink_f1": 0.3179117918571065,
+        "letters": 0.492898003891474,
+        "specks": 0.012687407439553733,
+        "detected": 0.0,
+        "corner_px": null
+      },
+      "bilateral d5 + adaptive": {
+        "psnr": 38.74315648981846,
+        "ink_f1": 0.9484519136464862,
+        "letters": 0.9998046875,
+        "specks": 0.0285437226077055,
+        "detected": 1.0,
+        "corner_px": 2.026643753051758
+      },
+      "bilateral d9 + otsu": {
+        "psnr": 34.00147729453544,
+        "ink_f1": 0.31762528845123067,
+        "letters": 0.47799177779426183,
+        "specks": 0.0232531533446712,
+        "detected": 0.0,
+        "corner_px": null
+      },
+      "bilateral d9 + adaptive": {
+        "psnr": 34.00147729453544,
+        "ink_f1": 0.9485632690019659,
+        "letters": 0.9818079119419888,
+        "specks": 0.8331563568226098,
+        "detected": 1.0,
+        "corner_px": 2.232435464859009
+      }
+    }
+  },
+  "C_motion_blur": {
+    "none": {
+      "none + otsu": {
+        "psnr": 37.77408843020846,
+        "ink_f1": 0.9651396414566646,
+        "letters": 0.9945750779478459,
+        "specks": 0.001171875,
+        "detected": 1.0,
+        "corner_px": 1.9457679986953735
+      },
+      "none + adaptive": {
+        "psnr": 37.77408843020846,
+        "ink_f1": 0.9378185599455128,
+        "letters": 1.0,
+        "specks": 0.04353052687521343,
+        "detected": 1.0,
+        "corner_px": 2.026000142097473
+      },
+      "gaussian 3x3 + otsu": {
+        "psnr": 28.788911575570033,
+        "ink_f1": 0.9511228305296168,
+        "letters": 0.9787580999300607,
+        "specks": 0.1715905460248695,
+        "detected": 1.0,
+        "corner_px": 2.1693999767303467
+      },
+      "gaussian 3x3 + adaptive": {
+        "psnr": 28.788911575570033,
+        "ink_f1": 0.9207855777256402,
+        "letters": 0.9995824652777777,
+        "specks": 0.008287232856333027,
+        "detected": 1.0,
+        "corner_px": 1.95762038230896
+      },
+      "gaussian 5x5 + otsu": {
+        "psnr": 26.401059241243843,
+        "ink_f1": 0.9405850927062162,
+        "letters": 0.9497205529598892,
+        "specks": 0.9117348081133748,
+        "detected": 1.0,
+        "corner_px": 2.5743199586868286
+      },
+      "gaussian 5x5 + adaptive": {
+        "psnr": 26.401059241243843,
+        "ink_f1": 0.9118763713915641,
+        "letters": 0.995258237670068,
+        "specks": 0.004600288128528118,
+        "detected": 1.0,
+        "corner_px": 2.117154359817505
+      },
+      "median 3x3 + otsu": {
+        "psnr": 31.45391775924663,
+        "ink_f1": 0.96213725217674,
+        "letters": 0.9863140943877552,
+        "specks": 0.00078125,
+        "detected": 1.0,
+        "corner_px": 2.1175822019577026
+      },
+      "median 3x3 + adaptive": {
+        "psnr": 31.45391775924663,
+        "ink_f1": 0.9386318779948969,
+        "letters": 0.9981285785147392,
+        "specks": 0.0007324263038548752,
+        "detected": 1.0,
+        "corner_px": 2.102614402770996
+      },
+      "median 5x5 + otsu": {
+        "psnr": 25.388408165008478,
+        "ink_f1": 0.9526519428894371,
+        "letters": 0.948040126154517,
+        "specks": 0.0,
+        "detected": 0.85,
+        "corner_px": 2.6219098567962646
+      },
+      "median 5x5 + adaptive": {
+        "psnr": 25.388408165008478,
+        "ink_f1": 0.9423373637552797,
+        "letters": 0.9732567131208645,
+        "specks": 0.0,
+        "detected": 1.0,
+        "corner_px": 2.429779887199402
+      },
+      "bilateral d5 + otsu": {
+        "psnr": 38.15018685427587,
+        "ink_f1": 0.9684943086403305,
+        "letters": 0.9933484091553287,
+        "specks": 0.00703125,
+        "detected": 1.0,
+        "corner_px": 2.026000142097473
+      },
+      "bilateral d5 + adaptive": {
+        "psnr": 38.15018685427587,
+        "ink_f1": 0.947528240920507,
+        "letters": 0.9991649305555554,
+        "specks": 0.0008679492630385488,
+        "detected": 1.0,
+        "corner_px": 2.040735602378845
+      },
+      "bilateral d9 + otsu": {
+        "psnr": 36.25961102674803,
+        "ink_f1": 0.9657476985343104,
+        "letters": 0.9753989407646687,
+        "specks": 0.7068487341010806,
+        "detected": 1.0,
+        "corner_px": 2.0260037183761597
+      },
+      "bilateral d9 + adaptive": {
+        "psnr": 36.25961102674803,
+        "ink_f1": 0.9581513035009832,
+        "letters": 0.9899469068877552,
+        "specks": 0.002213222789115646,
+        "detected": 1.0,
+        "corner_px": 2.0260037183761597
+      }
+    },
+    "L=5 horiz": {
+      "none + otsu": {
+        "psnr": 25.35783615236318,
+        "ink_f1": 0.8398458144631507,
+        "letters": 0.887085960070577,
+        "specks": 0.0,
+        "detected": 1.0,
+        "corner_px": 2.0616523027420044
+      },
+      "none + adaptive": {
+        "psnr": 25.35783615236318,
+        "ink_f1": 0.8390307650939522,
+        "letters": 0.95044110194182,
+        "specks": 0.03856609943757171,
+        "detected": 1.0,
+        "corner_px": 1.756725251674652
+      },
+      "gaussian 3x3 + otsu": {
+        "psnr": 24.737385056398956,
+        "ink_f1": 0.8342722951915882,
+        "letters": 0.8757631844866693,
+        "specks": 0.0,
+        "detected": 1.0,
+        "corner_px": 2.5657376050949097
+      },
+      "gaussian 3x3 + adaptive": {
+        "psnr": 24.737385056398956,
+        "ink_f1": 0.8346873334129391,
+        "letters": 0.9506856810234525,
+        "specks": 0.0,
+        "detected": 1.0,
+        "corner_px": 2.041072130203247
+      },
+      "gaussian 5x5 + otsu": {
+        "psnr": 24.021129556112417,
+        "ink_f1": 0.8304037715436701,
+        "letters": 0.8609037944734046,
+        "specks": 0.0,
+        "detected": 1.0,
+        "corner_px": 3.015881299972534
+      },
+      "gaussian 5x5 + adaptive": {
+        "psnr": 24.021129556112417,
+        "ink_f1": 0.8327385500226281,
+        "letters": 0.9501430400087134,
+        "specks": 0.0,
+        "detected": 1.0,
+        "corner_px": 2.3850170373916626
+      },
+      "median 3x3 + otsu": {
+        "psnr": 25.116268672691735,
+        "ink_f1": 0.8390466259253347,
+        "letters": 0.8804380966969237,
+        "specks": 0.0,
+        "detected": 1.0,
+        "corner_px": 2.4165295362472534
+      },
+      "median 3x3 + adaptive": {
+        "psnr": 25.116268672691735,
+        "ink_f1": 0.8400550745029728,
+        "letters": 0.9482927707343369,
+        "specks": 0.0,
+        "detected": 1.0,
+        "corner_px": 2.242300868034363
+      },
+      "median 5x5 + otsu": {
+        "psnr": 23.894693776393837,
+        "ink_f1": 0.8379563538066248,
+        "letters": 0.8516054943663247,
+        "specks": 0.0,
+        "detected": 0.95,
+        "corner_px": 3.1589088439941406
+      },
+      "median 5x5 + adaptive": {
+        "psnr": 23.894693776393837,
+        "ink_f1": 0.8442018683966891,
+        "letters": 0.9438723794412688,
+        "specks": 0.0002551020408163265,
+        "detected": 1.0,
+        "corner_px": 2.9948015213012695
+      },
+      "bilateral d5 + otsu": {
+        "psnr": 25.3620631225618,
+        "ink_f1": 0.8390680893999478,
+        "letters": 0.8716992672531092,
+        "specks": 0.0,
+        "detected": 1.0,
+        "corner_px": 2.032256007194519
+      },
+      "bilateral d5 + adaptive": {
+        "psnr": 25.3620631225618,
+        "ink_f1": 0.8388139608689299,
+        "letters": 0.949057970564269,
+        "specks": 0.0,
+        "detected": 1.0,
+        "corner_px": 1.807270109653473
+      },
+      "bilateral d9 + otsu": {
+        "psnr": 24.35993041175763,
+        "ink_f1": 0.840200471196008,
+        "letters": 0.8259481572265871,
+        "specks": 0.0002958579881656805,
+        "detected": 1.0,
+        "corner_px": 2.3014156818389893
+      },
+      "bilateral d9 + adaptive": {
+        "psnr": 24.35993041175763,
+        "ink_f1": 0.841365701911662,
+        "letters": 0.9439309352594062,
+        "specks": 0.0,
+        "detected": 1.0,
+        "corner_px": 2.0234107971191406
+      }
+    },
+    "L=9 horiz": {
+      "none + otsu": {
+        "psnr": 21.965852116991396,
+        "ink_f1": 0.7059511471436261,
+        "letters": 0.41097103350997893,
+        "specks": 0.0009277388038548752,
+        "detected": 0.95,
+        "corner_px": 3.1837158203125
+      },
+      "none + adaptive": {
+        "psnr": 21.965852116991396,
+        "ink_f1": 0.6839582431257479,
+        "letters": 0.6430029560589807,
+        "specks": 0.07182789332960256,
+        "detected": 1.0,
+        "corner_px": 2.473270297050476
+      },
+      "gaussian 3x3 + otsu": {
+        "psnr": 21.917182486539204,
+        "ink_f1": 0.7043927754936266,
+        "letters": 0.39026630204675333,
+        "specks": 0.0,
+        "detected": 0.95,
+        "corner_px": 3.420057535171509
+      },
+      "gaussian 3x3 + adaptive": {
+        "psnr": 21.917182486539204,
+        "ink_f1": 0.6874731244378725,
+        "letters": 0.6504030191854425,
+        "specks": 0.023043313371032527,
+        "detected": 1.0,
+        "corner_px": 2.8460073471069336
+      },
+      "gaussian 5x5 + otsu": {
+        "psnr": 21.751278716203508,
+        "ink_f1": 0.7031481642467146,
+        "letters": 0.3765805775210355,
+        "specks": 0.0,
+        "detected": 0.95,
+        "corner_px": 3.7601723670959473
+      },
+      "gaussian 5x5 + adaptive": {
+        "psnr": 21.751278716203508,
+        "ink_f1": 0.691508454527745,
+        "letters": 0.6518707138757245,
+        "specks": 0.015899829785217836,
+        "detected": 1.0,
+        "corner_px": 3.1030865907669067
+      },
+      "median 3x3 + otsu": {
+        "psnr": 21.996034307388726,
+        "ink_f1": 0.7057506791758158,
+        "letters": 0.3983088045411217,
+        "specks": 0.0,
+        "detected": 0.95,
+        "corner_px": 3.5619826316833496
+      },
+      "median 3x3 + adaptive": {
+        "psnr": 21.996034307388726,
+        "ink_f1": 0.6867488138621329,
+        "letters": 0.64360385161412,
+        "specks": 0.0285763226045678,
+        "detected": 1.0,
+        "corner_px": 3.020437479019165
+      },
+      "median 5x5 + otsu": {
+        "psnr": 21.74740863281336,
+        "ink_f1": 0.7064861115217097,
+        "letters": 0.37721961501226253,
+        "specks": 0.0,
+        "detected": 0.9,
+        "corner_px": 4.191498756408691
+      },
+      "median 5x5 + adaptive": {
+        "psnr": 21.74740863281336,
+        "ink_f1": 0.6953675898997531,
+        "letters": 0.6492529475295589,
+        "specks": 0.025965782323640607,
+        "detected": 1.0,
+        "corner_px": 3.6386224031448364
+      },
+      "bilateral d5 + otsu": {
+        "psnr": 22.043848332008764,
+        "ink_f1": 0.7065130972553219,
+        "letters": 0.3926963713658738,
+        "specks": 0.0,
+        "detected": 0.95,
+        "corner_px": 3.2971057891845703
+      },
+      "bilateral d5 + adaptive": {
+        "psnr": 22.043848332008764,
+        "ink_f1": 0.6922259949322174,
+        "letters": 0.651552151454546,
+        "specks": 0.013970610119047619,
+        "detected": 1.0,
+        "corner_px": 2.63693904876709
+      },
+      "bilateral d9 + otsu": {
+        "psnr": 21.647946083019256,
+        "ink_f1": 0.7083649369144892,
+        "letters": 0.3469476754691332,
+        "specks": 0.0,
+        "detected": 0.95,
+        "corner_px": 3.712136745452881
+      },
+      "bilateral d9 + adaptive": {
+        "psnr": 21.647946083019256,
+        "ink_f1": 0.7106051611885613,
+        "letters": 0.6630536523903132,
+        "specks": 0.00788249362244898,
+        "detected": 1.0,
+        "corner_px": 3.180002212524414
+      }
+    },
+    "L=15 horiz": {
+      "none + otsu": {
+        "psnr": 20.10581817368871,
+        "ink_f1": 0.5598372844991724,
+        "letters": 0.11067659093166918,
+        "specks": 0.05679952589261249,
+        "detected": 0.25,
+        "corner_px": 4.97861909866333
+      },
+      "none + adaptive": {
+        "psnr": 20.10581817368871,
+        "ink_f1": 0.5297848520011215,
+        "letters": 0.3125509188870593,
+        "specks": 0.5741288219833841,
+        "detected": 0.55,
+        "corner_px": 3.714245319366455
+      },
+      "gaussian 3x3 + otsu": {
+        "psnr": 20.122120763488205,
+        "ink_f1": 0.5592871701420357,
+        "letters": 0.10496771541761449,
+        "specks": 0.010270694859551316,
+        "detected": 0.3,
+        "corner_px": 5.104264736175537
+      },
+      "gaussian 3x3 + adaptive": {
+        "psnr": 20.122120763488205,
+        "ink_f1": 0.5329573809592395,
+        "letters": 0.3097754566847271,
+        "specks": 0.23358467832092908,
+        "detected": 0.55,
+        "corner_px": 4.351189613342285
+      },
+      "gaussian 5x5 + otsu": {
+        "psnr": 20.068715987402733,
+        "ink_f1": 0.559786776176602,
+        "letters": 0.10221360169258105,
+        "specks": 0.005615064899233855,
+        "detected": 0.25,
+        "corner_px": 5.3439788818359375
+      },
+      "gaussian 5x5 + adaptive": {
+        "psnr": 20.068715987402733,
+        "ink_f1": 0.5366409672132799,
+        "letters": 0.3125729598379968,
+        "specks": 0.17403622600087332,
+        "detected": 0.5,
+        "corner_px": 4.370705604553223
+      },
+      "median 3x3 + otsu": {
+        "psnr": 20.157519320957622,
+        "ink_f1": 0.5599195006013148,
+        "letters": 0.1057017666536221,
+        "specks": 0.008842534135202404,
+        "detected": 0.3,
+        "corner_px": 5.288925886154175
+      },
+      "median 3x3 + adaptive": {
+        "psnr": 20.157519320957622,
+        "ink_f1": 0.5321921805962602,
+        "letters": 0.31113581015861025,
+        "specks": 0.30052203581894205,
+        "detected": 0.65,
+        "corner_px": 3.7414374351501465
+      },
+      "median 5x5 + otsu": {
+        "psnr": 20.093840346148987,
+        "ink_f1": 0.5603392905342053,
+        "letters": 0.09845320807489369,
+        "specks": 0.0015544322512042294,
+        "detected": 0.3,
+        "corner_px": 5.742617845535278
+      },
+      "median 5x5 + adaptive": {
+        "psnr": 20.093840346148987,
+        "ink_f1": 0.5389852661098657,
+        "letters": 0.30727183970105376,
+        "specks": 0.18551388830739426,
+        "detected": 0.65,
+        "corner_px": 3.9079740047454834
+      },
+      "bilateral d5 + otsu": {
+        "psnr": 20.165240610176877,
+        "ink_f1": 0.561386702033096,
+        "letters": 0.10473571727090605,
+        "specks": 0.005878043068805431,
+        "detected": 0.3,
+        "corner_px": 5.303661584854126
+      },
+      "bilateral d5 + adaptive": {
+        "psnr": 20.165240610176877,
+        "ink_f1": 0.5369653195576873,
+        "letters": 0.31224625942008555,
+        "specks": 0.15956154966040653,
+        "detected": 0.5,
+        "corner_px": 4.462366819381714
+      },
+      "bilateral d9 + otsu": {
+        "psnr": 20.010602865622065,
+        "ink_f1": 0.5637438316103351,
+        "letters": 0.09435287576307494,
+        "specks": 0.0,
+        "detected": 0.2,
+        "corner_px": 5.354888677597046
+      },
+      "bilateral d9 + adaptive": {
+        "psnr": 20.010602865622065,
+        "ink_f1": 0.5586210968768024,
+        "letters": 0.27746218761532093,
+        "specks": 0.11762382332087366,
+        "detected": 0.3,
+        "corner_px": 4.62803316116333
+      }
+    },
+    "L=9 diag 45": {
+      "none + otsu": {
+        "psnr": 21.628960224266386,
+        "ink_f1": 0.680215209529051,
+        "letters": 0.29796022318638243,
+        "specks": 0.012550612953514739,
+        "detected": 0.95,
+        "corner_px": 3.3934195041656494
+      },
+      "none + adaptive": {
+        "psnr": 21.628960224266386,
+        "ink_f1": 0.6489845173059615,
+        "letters": 0.5265808205364977,
+        "specks": 0.256561421383235,
+        "detected": 1.0,
+        "corner_px": 2.5326504707336426
+      },
+      "gaussian 3x3 + otsu": {
+        "psnr": 21.582028673323673,
+        "ink_f1": 0.6796116074412665,
+        "letters": 0.28527769903497563,
+        "specks": 0.0016661352040816327,
+        "detected": 0.95,
+        "corner_px": 3.691657066345215
+      },
+      "gaussian 3x3 + adaptive": {
+        "psnr": 21.582028673323673,
+        "ink_f1": 0.6516205496628726,
+        "letters": 0.5285544711153738,
+        "specks": 0.05372225962144117,
+        "detected": 1.0,
+        "corner_px": 2.9582247734069824
+      },
+      "gaussian 5x5 + otsu": {
+        "psnr": 21.436267464673904,
+        "ink_f1": 0.6785963763227609,
+        "letters": 0.27065332729942343,
+        "specks": 0.000390625,
+        "detected": 0.95,
+        "corner_px": 3.9358108043670654
+      },
+      "gaussian 5x5 + adaptive": {
+        "psnr": 21.436267464673904,
+        "ink_f1": 0.6557560748374249,
+        "letters": 0.5200210060007502,
+        "specks": 0.02764492984693877,
+        "detected": 1.0,
+        "corner_px": 3.1044154167175293
+      },
+      "median 3x3 + otsu": {
+        "psnr": 21.672698115777738,
+        "ink_f1": 0.6797537875956942,
+        "letters": 0.2868166910782551,
+        "specks": 0.0001953125,
+        "detected": 0.95,
+        "corner_px": 3.8316609859466553
+      },
+      "median 3x3 + adaptive": {
+        "psnr": 21.672698115777738,
+        "ink_f1": 0.6513362113131445,
+        "letters": 0.5248620385442834,
+        "specks": 0.069026035550048,
+        "detected": 1.0,
+        "corner_px": 3.282247304916382
+      },
+      "median 5x5 + otsu": {
+        "psnr": 21.45707982750112,
+        "ink_f1": 0.6806174978490512,
+        "letters": 0.26904784421569194,
+        "specks": 0.0,
+        "detected": 0.95,
+        "corner_px": 4.48524284362793
+      },
+      "median 5x5 + adaptive": {
+        "psnr": 21.45707982750112,
+        "ink_f1": 0.6599811179508837,
+        "letters": 0.517979924134673,
+        "specks": 0.03549774319545694,
+        "detected": 1.0,
+        "corner_px": 3.94844126701355
+      },
+      "bilateral d5 + otsu": {
+        "psnr": 21.715950621799927,
+        "ink_f1": 0.6817567218126116,
+        "letters": 0.27963709902990674,
+        "specks": 0.000390625,
+        "detected": 0.95,
+        "corner_px": 3.589789628982544
+      },
+      "bilateral d5 + adaptive": {
+        "psnr": 21.715950621799927,
+        "ink_f1": 0.6563338351321473,
+        "letters": 0.5223285075502961,
+        "specks": 0.026238998724489794,
+        "detected": 1.0,
+        "corner_px": 2.763699531555176
+      },
+      "bilateral d9 + otsu": {
+        "psnr": 21.41088764332292,
+        "ink_f1": 0.6838874953412787,
+        "letters": 0.24978229324637602,
+        "specks": 0.0,
+        "detected": 0.9,
+        "corner_px": 3.856173276901245
+      },
+      "bilateral d9 + adaptive": {
+        "psnr": 21.41088764332292,
+        "ink_f1": 0.6782252092245351,
+        "letters": 0.5262218274568815,
+        "specks": 0.013277069160997731,
+        "detected": 1.0,
+        "corner_px": 3.1500927209854126
+      }
+    },
+    "L=15 vertical": {
+      "none + otsu": {
+        "psnr": 20.09213283566108,
+        "ink_f1": 0.5625188651364132,
+        "letters": 0.1108360406826134,
+        "specks": 0.04673192609075736,
+        "detected": 0.25,
+        "corner_px": 5.101522922515869
+      },
+      "none + adaptive": {
+        "psnr": 20.09213283566108,
+        "ink_f1": 0.5304186412526563,
+        "letters": 0.29335021214707935,
+        "specks": 0.6410990669563528,
+        "detected": 0.65,
+        "corner_px": 3.6775598526000977
+      },
+      "gaussian 3x3 + otsu": {
+        "psnr": 20.111995544050767,
+        "ink_f1": 0.5617998561576977,
+        "letters": 0.10701538691641296,
+        "specks": 0.011994782966194367,
+        "detected": 0.4,
+        "corner_px": 5.024063348770142
+      },
+      "gaussian 3x3 + adaptive": {
+        "psnr": 20.111995544050767,
+        "ink_f1": 0.5341474668043833,
+        "letters": 0.28047849042251255,
+        "specks": 0.23235525695808384,
+        "detected": 0.55,
+        "corner_px": 4.140787124633789
+      },
+      "gaussian 5x5 + otsu": {
+        "psnr": 20.06044710273728,
+        "ink_f1": 0.561960340050051,
+        "letters": 0.10659868818851503,
+        "specks": 0.004434912814978062,
+        "detected": 0.35,
+        "corner_px": 5.117761611938477
+      },
+      "gaussian 5x5 + adaptive": {
+        "psnr": 20.06044710273728,
+        "ink_f1": 0.5382212811630954,
+        "letters": 0.2746132161653906,
+        "specks": 0.15464527420667892,
+        "detected": 0.55,
+        "corner_px": 4.3135786056518555
+      },
+      "median 3x3 + otsu": {
+        "psnr": 20.144799468591053,
+        "ink_f1": 0.5623426326277439,
+        "letters": 0.10805510827897036,
+        "specks": 0.006331737478028687,
+        "detected": 0.35,
+        "corner_px": 5.1358466148376465
+      },
+      "median 3x3 + adaptive": {
+        "psnr": 20.144799468591053,
+        "ink_f1": 0.5329269321852267,
+        "letters": 0.2864773759637906,
+        "specks": 0.326690032747366,
+        "detected": 0.6,
+        "corner_px": 3.790868043899536
+      },
+      "median 5x5 + otsu": {
+        "psnr": 20.074655911311016,
+        "ink_f1": 0.563105257541658,
+        "letters": 0.1032813774410745,
+        "specks": 0.0010034722222222222,
+        "detected": 0.35,
+        "corner_px": 5.900175094604492
+      },
+      "median 5x5 + adaptive": {
+        "psnr": 20.074655911311016,
+        "ink_f1": 0.5402372878743986,
+        "letters": 0.2843737952561785,
+        "specks": 0.20637761642473856,
+        "detected": 0.6,
+        "corner_px": 3.4475643634796143
+      },
+      "bilateral d5 + otsu": {
+        "psnr": 20.160222292018837,
+        "ink_f1": 0.5638969231902035,
+        "letters": 0.10433610985813993,
+        "specks": 0.003486234385272847,
+        "detected": 0.4,
+        "corner_px": 5.101078033447266
+      },
+      "bilateral d5 + adaptive": {
+        "psnr": 20.160222292018837,
+        "ink_f1": 0.5383422597971742,
+        "letters": 0.27353199084694413,
+        "specks": 0.14019627858557418,
+        "detected": 0.55,
+        "corner_px": 4.542243957519531
+      },
+      "bilateral d9 + otsu": {
+        "psnr": 20.01211391279914,
+        "ink_f1": 0.5653619092130058,
+        "letters": 0.09623839712851483,
+        "specks": 0.0,
+        "detected": 0.2,
+        "corner_px": 5.306193828582764
+      },
+      "bilateral d9 + adaptive": {
+        "psnr": 20.01211391279914,
+        "ink_f1": 0.5611729538232039,
+        "letters": 0.2545219054352603,
+        "specks": 0.13280610016775415,
+        "detected": 0.35,
+        "corner_px": 5.101419925689697
+      }
+    }
+  },
+  "D_block_size": {
+    "none block=33": {
+      "ink_f1": 0.9251592410013844,
+      "letters": 1.0,
+      "specks": 0.008921994052478153
+    },
+    "none block=65": {
+      "ink_f1": 0.9015822770975122,
+      "letters": 0.9746956881980738,
+      "specks": 0.00992571754014738
+    },
+    "none block=129": {
+      "ink_f1": 0.8482748756347291,
+      "letters": 0.956522427976461,
+      "specks": 0.0565045089535677
+    },
+    "none block=default": {
+      "ink_f1": 0.9207855777256402,
+      "letters": 0.9995824652777777,
+      "specks": 0.008287232856333027
+    },
+    "none otsu": {
+      "ink_f1": 0.9511228305296168,
+      "letters": 0.9787580999300607,
+      "specks": 0.1715905460248695
+    },
+    "shadow block=33": {
+      "ink_f1": 0.931494226910908,
+      "letters": 1.0,
+      "specks": 0.07667426485601539
+    },
+    "shadow block=65": {
+      "ink_f1": 0.9152010816803278,
+      "letters": 0.9853601251418095,
+      "specks": 0.05553337209002118
+    },
+    "shadow block=129": {
+      "ink_f1": 0.8621406283520512,
+      "letters": 0.9509752423039423,
+      "specks": 0.18221479179286476
+    },
+    "shadow block=default": {
+      "ink_f1": 0.9303929915275366,
+      "letters": 0.9998046875,
+      "specks": 0.04490128805010017
+    },
+    "shadow otsu": {
+      "ink_f1": 0.31633883542711966,
+      "letters": 0.492592062081903,
+      "specks": 0.0514879098815631
+    }
+  },
+  "E_examples": "experiments/T1/results/noise_blur_examples.png",
+  "T_detector_ms": {
+    "none + otsu": 25.950887000021794,
+    "none + adaptive": 25.82137199999579,
+    "gaussian 3x3 + otsu": 24.556355499953497,
+    "gaussian 3x3 + adaptive": 23.524650999888763,
+    "gaussian 5x5 + otsu": 25.733628999887515,
+    "gaussian 5x5 + adaptive": 24.198559499950534,
+    "median 3x3 + otsu": 24.090713000077812,
+    "median 3x3 + adaptive": 22.921799999949144,
+    "median 5x5 + otsu": 24.624094499927196,
+    "median 5x5 + adaptive": 23.99863200002983,
+    "bilateral d5 + otsu": 26.71161100010977,
+    "bilateral d5 + adaptive": 27.568362500119292,
+    "bilateral d9 + otsu": 44.82872950006822,
+    "bilateral d9 + adaptive": 41.626680000035776
+  }
+}

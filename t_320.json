@@ -1,0 +1,101 @@
+{
+  "frames": 1827,
+  "warmup_frames_skipped": 5,
+  "median_fps": 28.48,
+  "mean_fps": 17.29,
+  "slowest_5_percent_fps": 7.3,
+  "median_frame_ms": 35.11,
+  "stage_median_ms": {
+    "decode": 1.02,
+    "display": 3.7,
+    "render": 0.32,
+    "cam_wait": 33.87,
+    "process": 2.88,
+    "capture": 26.98,
+    "hud": 1.87
+  },
+  "meets_15_fps": true,
+  "stalls_over_100ms": 470,
+  "stall_time_s": 56.5,
+  "worst_frames": [
+    {
+      "frame": 594,
+      "ms": 238.3,
+      "stage_ms": {
+        "capture": 195.0,
+        "cam_wait": 207.9,
+        "decode": 3.4,
+        "process": 34.6,
+        "render": 2.2,
+        "hud": 1.8,
+        "display": 4.1
+      }
+    },
+    {
+      "frame": 1258,
+      "ms": 229.5,
+      "stage_ms": {
+        "capture": 190.0,
+        "cam_wait": 207.1,
+        "decode": 1.8,
+        "process": 32.1,
+        "render": 0.5,
+        "hud": 3.3,
+        "display": 3.5
+      }
+    },
+    {
+      "frame": 1716,
+      "ms": 223.7,
+      "stage_ms": {
+        "capture": 188.4,
+        "cam_wait": 206.9,
+        "decode": 1.6,
+        "process": 28.0,
+        "render": 0.4,
+        "hud": 3.0,
+        "display": 3.9
+      }
+    },
+    {
+      "frame": 729,
+      "ms": 223.3,
+      "stage_ms": {
+        "capture": 194.9,
+        "cam_wait": 209.9,
+        "decode": 0.9,
+        "process": 21.9,
+        "render": 0.5,
+        "hud": 1.9,
+        "display": 4.1
+      }
+    },
+    {
+      "frame": 931,
+      "ms": 216.3,
+      "stage_ms": {
+        "capture": 162.8,
+        "cam_wait": 207.1,
+        "decode": 3.4,
+        "process": 47.6,
+        "render": 0.4,
+        "hud": 2.0,
+        "display": 3.4
+      }
+    }
+  ],
+  "source": {
+    "source": "0",
+    "kind": "camera",
+    "mirror": false,
+    "threaded": true,
+    "warnings": [
+      "asked for 320x240 but the camera gives 640x360"
+    ],
+    "backend": "V4L2",
+    "width": 640,
+    "height": 360,
+    "fourcc": "MJPG",
+    "fps_reported": 30.0
+  }
+}

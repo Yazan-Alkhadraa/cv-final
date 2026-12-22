@@ -1,0 +1,34 @@
+{
+  "reading_and_drawing_only": {
+    "frames": 120,
+    "warmup_frames_skipped": 5,
+    "median_fps": 471.82,
+    "mean_fps": 427.63,
+    "slowest_5_percent_fps": 295.64,
+    "median_frame_ms": 2.12,
+    "stage_median_ms": {
+      "capture": 1.29,
+      "display": 0.0,
+      "hud": 0.49,
+      "render": 0.29,
+      "process": 0.0
+    },
+    "meets_15_fps": true
+  },
+  "baseline_pipeline": {
+    "frames": 120,
+    "warmup_frames_skipped": 5,
+    "median_fps": 32.18,
+    "mean_fps": 31.77,
+    "slowest_5_percent_fps": 29.12,
+    "median_frame_ms": 31.08,
+    "stage_median_ms": {
+      "capture": 2.4,
+      "display": 0.0,
+      "hud": 0.74,
+      "render": 0.69,
+      "process": 27.11
+    },
+    "meets_15_fps": true
+  }
+}

@@ -1,5 +1,14 @@
-"""Shared tool: render a word-search sheet into a 1280x720 camera-like frame, with exact ground truth.
-    python tools/make_synthetic.py --out data/synth --count 20
+"""Shared tool: render word-search sheets into 1280x720 camera-like frames, with exact ground truth.
+
+Everything is controlled from the command line:
+
+    python tools/make_synthetic.py --out data/examples/synth --count 5
+    python tools/make_synthetic.py --out data/examples/synth --words CAT DOG TREE HOUSE
+    python tools/make_synthetic.py --out data/examples/synth --words-from my_words.txt --rows 12 --cols 12
+    python tools/make_synthetic.py --out data/examples/synth --angle 0 --cell-lines --noise 6 --seed 100
+
+Writes into --out: NNN.png (frame), NNN.json (ground truth) and words.txt (the word list actually used).
+Then:  python -m src --source <out> --words <out>/words.txt --loop
 """
 import argparse
 import json
@@ -78,11 +87,12 @@ def place_in_scene(sheet, corners, rng, angle=None, tilt=0.08, fill=0.95, noise=
     return np.clip(frame, 0, 255).astype(np.uint8), out_corners
 
 
-def sample(seed, rows=None, cols=None, cell_lines=False, **scene):
+def sample(seed, rows=None, cols=None, cell_lines=False, words=None, **scene):
     rng = np.random.default_rng(seed)
+    words = WORDS if words is None else words
     rows = rows or int(rng.integers(8, 17))
     cols = cols or rows
-    words = [w for w in WORDS if len(w) <= min(rows, cols)]
+    words = [w for w in words if len(w) <= min(rows, cols)]     # a word longer than the grid cannot fit
     letters, placed = make_letters(rows, cols, words, rng)
     sheet, corners = render_sheet(letters, cell_lines, words)
     frame, corners = place_in_scene(sheet, corners, rng, **scene)
@@ -91,16 +101,70 @@ def sample(seed, rows=None, cols=None, cell_lines=False, **scene):
     return frame, truth
 
 
+def clean_words(raw):
+    """Upper-case, keep A-Z only words, drop duplicates (the generator draws A-Z letters)."""
+    out, bad = [], []
+    for w in raw:
+        w = w.strip().upper()
+        if not w:
+            continue
+        if not (w.isascii() and w.isalpha()):
+            bad.append(w)
+        elif w not in out:
+            out.append(w)
+    return out, bad
+
+
+def make_parser():
+    ap = argparse.ArgumentParser(description="Generate synthetic word-search frames + ground truth + words.txt")
+    ap.add_argument("--out", default="data/synth", help="output folder (default data/synth)")
+    ap.add_argument("--count", type=int, default=20, help="number of frames")
+    ap.add_argument("--seed", type=int, default=0, help="first seed; frame i uses seed+i")
+    words = ap.add_argument_group("words")
+    words.add_argument("--words", nargs="+", metavar="WORD", help="words to hide, e.g. --words CAT DOG TREE")
+    words.add_argument("--words-from", metavar="FILE", help="read the words from a text file (one per line)")
+    words.add_argument("--words-out", metavar="FILE", help="where to write the word list (default <out>/words.txt)")
+    grid = ap.add_argument_group("grid and scene")
+    grid.add_argument("--rows", type=int, help="grid rows (default: random 8-16)")
+    grid.add_argument("--cols", type=int, help="grid columns (default: same as rows)")
+    grid.add_argument("--cell-lines", action="store_true", help="draw lines between the cells")
+    grid.add_argument("--angle", type=float, help="sheet rotation in degrees (default: random)")
+    grid.add_argument("--tilt", type=float, help="perspective tilt, default 0.08")
+    grid.add_argument("--fill", type=float, help="how much of the frame the sheet fills, default 0.95")
+    grid.add_argument("--noise", type=float, help="camera noise sigma, default 3.0")
+    grid.add_argument("--shade", type=float, help="left-to-right lighting falloff 0-1, default 0.2")
+    return ap
+
+
 if __name__ == "__main__":
-    ap = argparse.ArgumentParser()
-    ap.add_argument("--out", default="data/synth")
-    ap.add_argument("--count", type=int, default=20)
+    ap = make_parser()
     args = ap.parse_args()
+
+    raw = list(WORDS)
+    if args.words_from:
+        raw = Path(args.words_from).read_text(encoding="utf-8-sig").splitlines()
+    if args.words:
+        raw = args.words
+    words, bad = clean_words(raw)
+    if bad:
+        ap.error(f"words must be A-Z letters only (the generator draws English letters): {', '.join(bad)}")
+    if not words:
+        ap.error("no words given")
+    longest = max(len(w) for w in words)
+    if (args.rows or args.cols) and longest > min(args.rows or args.cols, args.cols or args.rows):
+        print(f"warning: longest word ({longest}) is bigger than the grid; it will be left out")
+
+    scene = {k: v for k, v in dict(angle=args.angle, tilt=args.tilt, fill=args.fill,
+                                   noise=args.noise, shade=args.shade).items() if v is not None}
     out = Path(args.out)
     out.mkdir(parents=True, exist_ok=True)
     for i in range(args.count):
-        frame, truth = sample(i)
+        frame, truth = sample(args.seed + i, rows=args.rows, cols=args.cols, cell_lines=args.cell_lines,
+                              words=words, **scene)
         cv2.imwrite(str(out / f"{i:03d}.png"), frame)
         (out / f"{i:03d}.json").write_text(json.dumps(truth))
-    (out.parent / "words.txt").write_text("\n".join(WORDS) + "\n")
+    words_path = Path(args.words_out) if args.words_out else out / "words.txt"
+    words_path.parent.mkdir(parents=True, exist_ok=True)
+    words_path.write_text("\n".join(words) + "\n", encoding="utf-8")
     print(f"wrote {args.count} frames to {out}")
+    print(f"wrote {len(words)} words to {words_path}: {' '.join(words)}")

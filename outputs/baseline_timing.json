@@ -1,0 +1,75 @@
+{
+  "frames": 300,
+  "warmup_frames_skipped": 5,
+  "median_fps": 23.58,
+  "mean_fps": 23.27,
+  "slowest_5_percent_fps": 16.52,
+  "median_frame_ms": 42.41,
+  "stage_median_ms": {
+    "display": 5.48,
+    "render": 0.64,
+    "process": 5.2,
+    "hud": 2.64,
+    "capture": 28.36
+  },
+  "meets_15_fps": true,
+  "stalls_over_100ms": 4,
+  "stall_time_s": 0.46,
+  "worst_frames": [
+    {
+      "frame": 239,
+      "ms": 136.7,
+      "stage_ms": {
+        "capture": 119.0,
+        "process": 7.5,
+        "render": 0.8,
+        "hud": 4.3,
+        "display": 5.0
+      }
+    },
+    {
+      "frame": 228,
+      "ms": 119.9,
+      "stage_ms": {
+        "capture": 96.3,
+        "process": 9.8,
+        "render": 1.0,
+        "hud": 4.9,
+        "display": 7.7
+      }
+    },
+    {
+      "frame": 170,
+      "ms": 105.0,
+      "stage_ms": {
+        "capture": 91.6,
+        "process": 4.1,
+        "render": 0.7,
+        "hud": 2.1,
+        "display": 6.3
+      }
+    },
+    {
+      "frame": 238,
+      "ms": 102.6,
+      "stage_ms": {
+        "capture": 89.2,
+        "process": 4.5,
+        "render": 0.5,
+        "hud": 2.7,
+        "display": 5.5
+      }
+    }
+  ],
+  "source": {
+    "source": "http://172.21.112.1:8080/video",
+    "kind": "video",
+    "mirror": false,
+    "threaded": false,
+    "warnings": [],
+    "width": 640,
+    "height": 480,
+    "fps_reported": 25.0,
+    "count": -9223372036854775808
+  }
+}

@@ -6,7 +6,14 @@ profile (blank cuts, inked centres) -> check square cells and filled-cell ratio 
 -> cornerSubPix on the full frame -> final warp with 64 px cells.
 
 Known limits
+
 - All four frame corners must be visible to DETECT. A hand over the frame breaks it
   (about 20% success with a corner covered). Covered frames are T4's job (tracking).
 - Median corner error is about 2 px (3 px with cell lines). cornerSubPix window not tuned.
 - Synthetic sheets use an OpenCV font; real printed fonts are untested.
+
+## Real-photo results for 2nd task (webcam, 9 snapshots)
+
+- 6/9 detected. Added: fallback thresholds with closing, and a small shift in the projection profile.
+- On the failed ones: no four-corner frame found. Likely causes:
+  pale thin frame, dim light, distance, tilt, bent paper.
