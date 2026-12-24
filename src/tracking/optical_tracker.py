@@ -35,6 +35,7 @@ class OpticalTracker:
         self.error = None
         self.motion = 0.0
         self.blur = 0.0
+        self.direction_balance = 0.0
 
     def gray(self, image):
 
@@ -87,10 +88,7 @@ class OpticalTracker:
 
     def calculate_blur(self, gray, corners):
 
-        mask = np.zeros(
-            gray.shape,
-            dtype=np.uint8
-        )
+        mask = np.zeros(gray.shape, np.uint8)
 
         cv2.fillConvexPoly(
             mask,
@@ -98,17 +96,47 @@ class OpticalTracker:
             255
         )
 
-        laplacian = cv2.Laplacian(
-            gray,
-            cv2.CV_64F
+        mask = cv2.erode(
+            mask,
+            np.ones((9, 9), np.uint8)
         )
 
-        values = laplacian[mask > 0]
+        roi = mask > 0
 
-        if values.size == 0:
+        if not roi.any():
+            self.direction_balance = 0.0
             return 0.0
 
-        return float(values.var())
+        # Suppress impulse noise.
+        median = cv2.medianBlur(gray, 3)
+
+        # Suppress high-frequency random noise.
+        filtered = cv2.GaussianBlur(
+            median, (5, 5), 1.2
+        )
+
+        # Measure overall image sharpness.
+        lap = cv2.Laplacian(
+            filtered, cv2.CV_32F
+        )
+
+        # Measure directional edge energy.
+        gx = cv2.Sobel(
+            filtered, cv2.CV_32F, 1, 0, ksize=3
+        )
+
+        gy = cv2.Sobel(
+            filtered, cv2.CV_32F, 0, 1, ksize=3
+        )
+
+        ex = float(np.mean(gx[roi] ** 2))
+        ey = float(np.mean(gy[roi] ** 2))
+
+        self.direction_balance = (
+            min(ex, ey) / max(ex, ey, 1e-6)
+        )
+
+        return float(lap[roi].var())
 
     def initialize(self, image, corners):
 
@@ -307,4 +335,7 @@ class OpticalTracker:
 
     def is_blurry(self):
 
-        return self.blur < 100.0
+        return (
+            self.blur < 40.0
+            or self.direction_balance < 0.35
+        )

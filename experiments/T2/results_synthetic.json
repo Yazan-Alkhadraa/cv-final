@@ -1,37 +1,37 @@
 {
   "clean": {
-    "frames": 100,
+    "frames": 200,
     "detected": 1.0,
     "size_correct": 1.0,
-    "corner_error_px_median": 1.96,
-    "time_ms_median": 30.2
+    "corner_error_px_median": 1.93,
+    "time_ms_median": 61.7
   },
   "tilted": {
-    "frames": 100,
-    "detected": 1.0,
-    "size_correct": 1.0,
-    "corner_error_px_median": 1.95,
-    "time_ms_median": 28.4
-  },
-  "noisy_shaded": {
-    "frames": 100,
+    "frames": 200,
     "detected": 1.0,
     "size_correct": 1.0,
     "corner_error_px_median": 1.96,
-    "time_ms_median": 22.1
+    "time_ms_median": 52.7
+  },
+  "noisy_shaded": {
+    "frames": 200,
+    "detected": 1.0,
+    "size_correct": 1.0,
+    "corner_error_px_median": 1.92,
+    "time_ms_median": 31.6
   },
   "cell_lines": {
-    "frames": 100,
+    "frames": 200,
     "detected": 1.0,
     "size_correct": 1.0,
-    "corner_error_px_median": 3.17,
-    "time_ms_median": 30.0
+    "corner_error_px_median": 3.45,
+    "time_ms_median": 54.7
   },
   "motion_blur": {
-    "frames": 100,
+    "frames": 200,
     "detected": 1.0,
     "size_correct": 1.0,
-    "corner_error_px_median": 2.46,
-    "time_ms_median": 27.9
+    "corner_error_px_median": 2.47,
+    "time_ms_median": 51.0
   }
 }

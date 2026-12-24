@@ -1,5 +1,5 @@
 import numpy as np
-from ar_wordsearch.contracts import warped_to_cell_maps
+from src.contracts import warped_to_cell_maps
 
 
 def test_rotation_mapping_points_at_the_same_cell():

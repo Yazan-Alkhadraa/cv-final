@@ -111,3 +111,4 @@ def warped_to_cell_maps(rows: int, cols: int, k: int):
     index = np.rot90(np.arange(rows * cols).reshape(rows, cols), k)
     return {(r, c): divmod(int(index[r, c]), cols)
             for r in range(index.shape[0]) for c in range(index.shape[1])}
+    

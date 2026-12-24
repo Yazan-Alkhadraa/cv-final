@@ -2,7 +2,7 @@
 import cv2
 import numpy as np
 
-from ..contracts import CELL, Scene, TrackState
+from ..contracts import CELL, Scene, TrackState, MatchStatus, warped_to_cell_maps
 from .state_machine import StateMachine
 from .temporal_voting import TemporalVoting
 from .optical_tracker import OpticalTracker
@@ -53,6 +53,7 @@ class TrackingController:
         self.H_inv = None
 
         self.previous_matrix = None
+        self.rotation_k = None
 
         self.detection_count = 0
         self.frame_count = 0
@@ -78,6 +79,7 @@ class TrackingController:
         self.H_inv = None
 
         self.previous_matrix = None
+        self.rotation_k = None
         self.stable_track_count = 0
 
         if self.matches:
@@ -230,36 +232,98 @@ class TrackingController:
 
     def read_matrix(self, image):
 
-        if (
-            self.occluded is not None
-            and self.occluded.any()
-        ):
+        if self.occluded is not None and self.occluded.any():
             return False
 
         warped = self.warp_grid(image)
 
-        self.read_count += 1
+        if self.rotation_k is None:
+            if hasattr(self.reader, "_read_rotations"):
+                best_score = None
 
-        matrix = self.reader.read(
-            warped,
-            self.rows,
-            self.cols
+                for k in range(4):
+                    rotated = np.ascontiguousarray(
+                        np.rot90(warped, k)
+                    )
+
+                    r = rotated.shape[0] // CELL
+                    c = rotated.shape[1] // CELL
+
+                    self.read_count += 1
+                    candidate = self.reader.read(rotated, r, c)
+
+                    if candidate is None or len(candidate) != r:
+                        continue
+
+                    if any(len(row) != c for row in candidate):
+                        continue
+
+                    matches = self.searcher.search(
+                        candidate, self.words
+                    )
+                    self.search_count += 1
+
+                    found = sum(
+                        m.status == MatchStatus.FOUND
+                        for m in matches
+                    )
+
+                    doubt = sum(
+                        m.status == MatchStatus.DOUBT
+                        for m in matches
+                    )
+
+                    confidence = sum(
+                        cell.confidence
+                        for row in candidate
+                        for cell in row
+                    ) / (r * c)
+
+                    score = (found, doubt, confidence)
+
+                    if best_score is None or score > best_score:
+                        best_score = score
+                        self.rotation_k = k
+
+                if self.rotation_k is None:
+                    return False
+            else:
+                self.rotation_k = 0
+
+        k = self.rotation_k
+
+        rotated = np.ascontiguousarray(
+            np.rot90(warped, k)
         )
 
-        if matrix is None:
+        r = rotated.shape[0] // CELL
+        c = rotated.shape[1] // CELL
+
+        self.read_count += 1
+        matrix = self.reader.read(rotated, r, c)
+
+        if matrix is None or len(matrix) != r:
             return False
 
-        if len(matrix) != self.rows:
+        if any(len(row) != c for row in matrix):
             return False
 
-        if any(
-            len(row) != self.cols
-            for row in matrix
-        ):
-            return False
+        mapping = warped_to_cell_maps(
+            self.rows, self.cols, k
+        )
+
+        aligned = [
+            [None for _ in range(self.cols)]
+            for _ in range(self.rows)
+        ]
+
+        for i in range(r):
+            for j in range(c):
+                y, x = mapping[(i, j)]
+                aligned[y][x] = matrix[i][j]
 
         return self.voter.add_frame(
-            matrix,
+            aligned,
             stable=True,
             blurry=False
         )
