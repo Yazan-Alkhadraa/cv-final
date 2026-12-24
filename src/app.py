@@ -14,20 +14,21 @@ WINDOW = "AR Word Search"
 
 
 def draw_hud(view: np.ndarray, lines: list) -> np.ndarray:
-    """Semi-transparent text block at the bottom-left (the top-left belongs to the T5 status bar)."""
-    h, w = view.shape[:2]
-    scale = max(0.45, w / 1900)
+    """Append a dedicated HUD strip below the view instead of covering camera pixels."""
+    if not lines:
+        return view
+    width = view.shape[1]
+    scale = max(0.45, width / 1900)
     thick = 1 if scale < 0.8 else 2
     sizes = [cv2.getTextSize(t, cv2.FONT_HERSHEY_SIMPLEX, scale, thick)[0] for t in lines]
     line_h = int(max(s[1] for s in sizes) * 1.6)
-    box_w, box_h = max(s[0] for s in sizes) + 16, line_h * len(lines) + 10
-    y0 = h - box_h - 8
-    roi = view[y0:y0 + box_h, 6:6 + box_w]          # darken only the box: copying the whole frame costs ~2 ms
-    roi[:] = (roi * 0.45).astype(np.uint8)
+    pad = 8
+    panel_h = line_h * len(lines) + 2 * pad
+    panel = np.full((panel_h, width, 3), 25, dtype=np.uint8)
     for i, text in enumerate(lines):
-        cv2.putText(view, text, (14, y0 + 8 + line_h * (i + 1) - line_h // 4), cv2.FONT_HERSHEY_SIMPLEX,
-                    scale, (255, 255, 255), thick, cv2.LINE_AA)
-    return view
+        cv2.putText(panel, text, (14, pad + line_h * (i + 1) - line_h // 4),
+                    cv2.FONT_HERSHEY_SIMPLEX, scale, (255, 255, 255), thick, cv2.LINE_AA)
+    return np.vstack((view, panel))
 
 
 class LiveLoop:
@@ -94,7 +95,7 @@ class LiveLoop:
         self.frame, self.scene, self.view = frame, scene, view
         with t.stage("hud"):
             if self.hud:
-                draw_hud(view, self.hud_lines())
+                self.view = draw_hud(view, self.hud_lines())
         with t.stage("display"):
             key = self._wait(1)
         t.end()

@@ -95,7 +95,10 @@ def test_pause_holds_the_frame(tmp_path):
     assert ctrl.seen == [0]
 
 
-def test_hud_draws_on_the_image_without_changing_its_size():
-    view = np.zeros((720, 1280, 3), np.uint8)
-    out = draw_hud(view, ["FPS 24.0", "ms: capture 5.0 process 10.0", "camera 0: 1280x720"])
-    assert out.shape == (720, 1280, 3) and out[600:, :600].max() > 0 and out[:100].max() == 0
+def test_hud_gets_its_own_strip_below_the_view():
+    view = np.full((720, 1280, 3), 7, np.uint8)
+    lines = ["FPS 24.0", "ms: capture 5.0 process 10.0", "camera 0: 1280x720"]
+    out = draw_hud(view, lines)
+    assert out.shape[1] == 1280 and out.shape[0] > 720
+    assert np.array_equal(out[:720], view)
+    assert out[720:].min() == 25 and out[720:].max() > 25

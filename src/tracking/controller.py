@@ -28,6 +28,19 @@ class TrackingController:
     DETECTION_RETRY_FRAMES = 1
     TRACK_READ_INTERVAL = 5
     PAPER_CHECK_INTERVAL = 5
+    # Optical flow corners are chained frame-to-frame, so sub-pixel errors
+    # random-walk into visible drift over long sessions. Re-anchor periodically
+    # to an independent full-frame grid detection.
+    TRACK_REANCHOR_INTERVAL_SECONDS = 0.5
+    TRACK_REANCHOR_MIN_SHIFT = 0.75
+    TRACK_REANCHOR_MAX_SHIFT = 80.0
+    # Blend re-detected corners into the tracked pose instead of snapping:
+    # repeated half-second re-anchors converge smoothly without moving the
+    # state machine or restarting OCR/word results.
+    TRACK_REANCHOR_ALPHA = 0.5
+    # Reuse stored word results when a re-detected grid's letters match the
+    # previously detected grid within this fraction.
+    REMEMBERED_GRID_MAX_DIFF = 0.15
     # A single bad LK frame is common in a live camera stream. Keep the last
     # valid pose for a short grace period before declaring the sheet lost.
     TRACKING_FAILURE_GRACE_FRAMES = 3
@@ -75,6 +88,7 @@ class TrackingController:
         self._recognition_started = None
         self._last_detection_frame = -10**9
         self._last_paper_check = -10**9
+        self._last_reanchor_time = -10**9
         self._current_warped = None
         self._current_gray = None
         self._closed = False
@@ -82,6 +96,8 @@ class TrackingController:
         self.best_result_quality = None
         self.best_match_rank = None
         self.last_read_rotation = 0
+        self._remembered_grid = None
+        self.grid_reuse_count = 0
 
         self.debug = False
         self.reset()
@@ -136,6 +152,8 @@ class TrackingController:
         self.best_result_quality = None
         self.best_match_rank = None
         self.last_read_rotation = 0
+        self._remembered_grid = None
+        self.grid_reuse_count = 0
 
         self.detection_count = 0
         self.frame_count = 0
@@ -150,6 +168,7 @@ class TrackingController:
         self.detection_error = None
         self._last_detection_frame = -10**9
         self._last_paper_check = -10**9
+        self._last_reanchor_time = -10**9
 
     def _cancel_read(self):
         """Invalidate a pending OCR sample so stale/blurred frames cannot vote."""
@@ -167,6 +186,11 @@ class TrackingController:
             self._read_future.cancel()
         self._read_future = None
         self._recognition_started = None
+        if self._detection_future is not None:
+            self._detection_future.cancel()
+        self._detection_future = None
+        self._detection_context = None
+        self._detection_started = None
         self.voter.reset()
         self.tracker.reset()
         self.occlusion.reset()
@@ -201,11 +225,16 @@ class TrackingController:
     # ------------------------------------------------------------------
     # Asynchronous detector and OCR workers
     # ------------------------------------------------------------------
-    def _start_detection(self, frame):
+    def _start_detection(self, frame, anchor_corners=None):
         if self._detection_future is not None:
             return
         snapshot = frame.image.copy()
-        self._detection_context = (snapshot, int(frame.index), self._epoch)
+        anchor = (
+            None
+            if anchor_corners is None
+            else np.asarray(anchor_corners, dtype=np.float32).reshape(4, 2).copy()
+        )
+        self._detection_context = (snapshot, int(frame.index), self._epoch, anchor)
         self._detection_epoch = self._epoch
         self._detection_started = time.perf_counter()
         self._last_detection_frame = int(frame.index)
@@ -337,6 +366,66 @@ class TrackingController:
         self.read_attempts = min(self.MAX_READ_ATTEMPTS, self.read_attempts + 1)
         return True
 
+    @staticmethod
+    def _matrix_letters(matrix):
+        """Normalized letters of a cell matrix, for grid-identity comparison."""
+        return tuple(
+            tuple(
+                str(getattr(cell, "letter", cell) or "").strip().upper()
+                for cell in row
+            )
+            for row in matrix
+        )
+
+    def _remember_grid(self, matrix, matches, signature, quality, match_rank):
+        self._remembered_grid = {
+            "rows": self.rows,
+            "cols": self.cols,
+            "matrix": [[cell for cell in row] for row in matrix],
+            "letters": self._matrix_letters(matrix),
+            "matches": tuple(matches),
+            "signature": signature,
+            "quality": quality,
+            "match_rank": match_rank,
+        }
+
+    def _remembered_grid_matches(self, matrix):
+        saved = self._remembered_grid
+        if not saved:
+            return False
+        if (self.rows, self.cols) != (saved["rows"], saved["cols"]):
+            return False
+        letters = self._matrix_letters(matrix)
+        old = saved["letters"]
+        if len(letters) != len(old) or any(
+            len(a) != len(b) for a, b in zip(letters, old)
+        ):
+            return False
+        total = self.rows * self.cols
+        if total <= 0:
+            return False
+        differences = sum(
+            new != previous
+            for row_new, row_old in zip(letters, old)
+            for new, previous in zip(row_new, row_old)
+        )
+        return differences / total <= self.REMEMBERED_GRID_MAX_DIFF
+
+    def _restore_remembered_result(self, matrix):
+        """Reuse stored word results when the re-detected grid is the same sheet."""
+        saved = self._remembered_grid
+        if not saved or not self._remembered_grid_matches(matrix):
+            return False
+        self.previous_matrix = [[cell for cell in row] for row in saved["matrix"]]
+        self.previous_signature = saved["signature"]
+        self.best_result_quality = saved["quality"]
+        self.best_match_rank = saved["match_rank"]
+        if saved["matches"] != self.matches:
+            self.matches = saved["matches"]
+            self.version += 1
+            self.grid_reuse_count += 1
+        return True
+
     def _poll_read(self):
         future = self._read_future
         if future is None or not future.done():
@@ -354,6 +443,13 @@ class TrackingController:
                 raise ValueError("OCR returned an invalid number of rows")
             if any(len(row) != self.cols for row in matrix):
                 raise ValueError("OCR returned an invalid number of columns")
+            previous_matches = self.matches
+            restored = self._restore_remembered_result(matrix)
+            if restored and self.matches != previous_matches and self.debug:
+                print(
+                    "Re-acquired previously detected grid: reusing stored results",
+                    flush=True,
+                )
             accepted = self.voter.add_frame(matrix, stable=True, blurry=False)
             if not accepted:
                 self.read_error = "OCR sample rejected by temporal voter"
@@ -587,6 +683,9 @@ class TrackingController:
             # Do not let a succession of tiny accepted quality regressions
             # gradually lower the baseline used to protect the last result.
             self.best_result_quality = max(self.best_result_quality or 0.0, quality)
+        self._remember_grid(
+            matrix, new_matches, signature, quality, match_rank
+        )
 
         if self.debug:
             self._debug_print_result(matrix, new_matches)
@@ -628,7 +727,7 @@ class TrackingController:
         )
 
     def _accept_detection(self, detection, context, current_frame):
-        image_at_detection, detection_frame_index, epoch = context
+        image_at_detection, detection_frame_index, epoch, _anchor = context
         if epoch != self._epoch:
             return False
         if not self.tracker.initialize(image_at_detection, detection.corners):
@@ -656,7 +755,32 @@ class TrackingController:
         self.stable_track_count = 0
         self.read_attempts = 0
         self.tracking_failures = 0
+        self._last_reanchor_time = time.perf_counter()
         self.sm.update(paper_found=True)
+        return True
+
+    def _apply_reanchor(self, detection, context):
+        """Fuse an asynchronous full-frame detection into the tracked pose."""
+        _image_at_detection, _detection_frame_index, epoch, anchor_corners = context
+        if epoch != self._epoch or anchor_corners is None:
+            return False
+        if self.tracker.corners is None:
+            return False
+        if int(detection.rows) != self.rows or int(detection.cols) != self.cols:
+            return False
+        previous = np.asarray(self.tracker.corners, dtype=np.float32).copy()
+        if not self.tracker.reanchor(
+            anchor_corners,
+            detection.corners,
+            alpha=self.TRACK_REANCHOR_ALPHA,
+            min_shift=self.TRACK_REANCHOR_MIN_SHIFT,
+            max_shift=self.TRACK_REANCHOR_MAX_SHIFT,
+        ):
+            return False
+        if not self.update_homography():
+            self.tracker.corners = previous
+            self.update_homography()
+            return False
         return True
 
     def make_scene(self):
@@ -701,16 +825,30 @@ class TrackingController:
                     self._start_detection(frame)
             return self.make_scene()
 
+        # Consume a completed periodic grid detection in every post-SEARCH
+        # state, even on blurry frames, tracking hiccups or occlusion.  When a
+        # pose already exists the detected corners are blended gently into it
+        # without changing the state machine, OCR votes or word results.
+        completed = self._poll_detection()
+        if completed is not None:
+            detection, context = completed
+            self._apply_reanchor(detection, context)
+
+        now = time.perf_counter()
+        if (
+            self._detection_future is None
+            and now - self._last_reanchor_time >= self.TRACK_REANCHOR_INTERVAL_SECONDS
+            and self.tracker.corners is not None
+        ):
+            self._last_reanchor_time = now
+            self._start_detection(frame, self.tracker.corners)
+
         # All states after SEARCH require a valid LK update and a current H.
         tracking_ok = self.tracker.update(image)
         if tracking_ok:
             tracking_ok = self.update_homography()
         if not tracking_ok:
             self.tracking_failures += 1
-            self._cancel_read()
-            self.voter.reset()
-            self.stable_track_count = 0
-            self.sm.stable_count = 0
             if self.tracking_failures <= self.TRACKING_FAILURE_GRACE_FRAMES:
                 if self.debug and self.tracking_failures == 1:
                     print(
@@ -718,8 +856,14 @@ class TrackingController:
                         f"({self.TRACKING_FAILURE_GRACE_FRAMES} frame grace)",
                         flush=True,
                     )
+                # Keep the retained pose, state, OCR votes and pending read
+                # intact: a single bad LK frame should not restart the work.
                 return self.make_scene()
 
+            self._cancel_read()
+            self.voter.reset()
+            self.stable_track_count = 0
+            self.sm.stable_count = 0
             self.sm.update(tracking_ok=False)
             self.clear_paper()
             return self.make_scene()
@@ -832,6 +976,7 @@ class TrackingController:
             "detection_ratio": ratio,
             "reads": self.read_count,
             "searches": self.search_count,
+            "grid_reuses": self.grid_reuse_count,
             "paper_replacements": self.paper_replacement_count,
             "tracking_points": len(self.tracker.points) if self.tracker.points is not None else 0,
             "tracking_error": self.tracker.error,

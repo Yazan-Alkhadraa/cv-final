@@ -260,6 +260,233 @@ def test_live_ocr_tries_90_and_180_degree_orientations_and_maps_cells_back():
         controller.close()
 
 
+def test_tracking_schedules_periodic_reanchor_detection():
+    image, controller = make_case(
+        detector_delay=0.0, reader_delay=0.01, stable_frames=1, min_frames=2
+    )
+    try:
+        index = 0
+        controller.step(next_frame(image, index))
+        deadline = time.perf_counter() + 3.0
+        while controller.sm.state != TrackState.TRACK and time.perf_counter() < deadline:
+            index += 1
+            controller.step(next_frame(image, index))
+            time.sleep(0.005)
+        assert controller.sm.state == TrackState.TRACK
+
+        detections_before = controller.detection_count
+        controller._last_reanchor_time = -10**9
+        for _ in range(20):
+            if controller.detection_count > detections_before:
+                break
+            index += 1
+            controller.step(next_frame(image, index))
+            time.sleep(0.01)
+        assert controller.detection_count > detections_before
+        assert controller.sm.state == TrackState.TRACK
+    finally:
+        controller.close()
+
+
+def test_transient_tracking_hiccup_keeps_votes_and_state():
+    image, controller = make_case(
+        detector_delay=0.0, reader_delay=0.01, stable_frames=1, min_frames=2
+    )
+    try:
+        index = _drive_to_track(controller, image, 0)
+        saved_state = controller.sm.state
+        saved_matches = controller.matches
+        controller.voter.reset()
+        controller.voter.add_frame([[CellReading("A", 0.95, (("A", 0.95),))]])
+
+        original_update = controller.tracker.update
+        controller.tracker.update = lambda _frame: False
+        try:
+            index += 1
+            scene = controller.step(next_frame(image, index))
+        finally:
+            controller.tracker.update = original_update
+
+        assert scene.state == saved_state == TrackState.TRACK
+        assert controller.tracking_failures == 1
+        assert controller.voter.get_frame_count() == 1
+        assert controller.matches == saved_matches
+    finally:
+        controller.close()
+
+
+def test_occlusion_mask_does_not_stop_optical_tracking_or_reanchor():
+    image, controller = make_case(
+        detector_delay=0.0, reader_delay=0.01, stable_frames=1, min_frames=2
+    )
+    try:
+        index = _drive_to_track(controller, image, 0)
+        controller.occlusion.detect = lambda _warped: np.ones((1, 1), dtype=bool)
+        original_update = controller.tracker.update
+        update_calls = []
+
+        def counting_update(frame):
+            update_calls.append(1)
+            return original_update(frame)
+
+        controller.tracker.update = counting_update
+        controller._last_reanchor_time = -10**9
+        index += 1
+        scene = controller.step(next_frame(image, index))
+
+        assert scene.state == TrackState.TRACK
+        assert len(update_calls) == 1
+        assert controller.detection_pending
+    finally:
+        controller.close()
+
+
+def test_periodic_reanchor_runs_during_hiccup_and_read_states():
+    from types import SimpleNamespace
+
+    image, controller = make_case(
+        detector_delay=0.0, reader_delay=0.01, stable_frames=1, min_frames=2
+    )
+    try:
+        index = _drive_to_track(controller, image, 0)
+        true_corners = controller.tracker.corners.copy()
+        controller.sm.state = TrackState.READ
+        controller.occlusion.detect = lambda _warped: np.ones((1, 1), dtype=bool)
+        controller._last_reanchor_time = -10**9
+
+        original_update = controller.tracker.update
+        controller.tracker.update = lambda _frame: False
+        try:
+            index += 1
+            controller.step(next_frame(image, index))
+        finally:
+            controller.tracker.update = original_update
+
+        # Detection was still scheduled during a tracking hiccup in READ.
+        assert controller.detection_pending
+        controller.sm.state = TrackState.TRACK
+
+        drift = np.float32([8, 0, 8, 0, 8, 0, 8, 0]).reshape(4, 2)
+        controller.tracker.corners = (true_corners + drift).copy()
+        controller.update_homography()
+        detection = SimpleNamespace(rows=1, cols=1, corners=true_corners)
+        context = (image, index, controller._epoch, true_corners + drift)
+        controller.sm.state = TrackState.READ
+        assert controller._apply_reanchor(detection, context)
+        moved = controller.tracker.corners - (true_corners + drift)
+        assert np.allclose(np.linalg.norm(moved, axis=1), 4.0, atol=0.1)
+        assert controller.sm.state == TrackState.READ
+    finally:
+        controller.close()
+
+
+def test_reanchor_blends_corners_without_restarting_tracking_results():
+    from types import SimpleNamespace
+
+    image, controller = make_case(
+        detector_delay=0.0, reader_delay=0.01, stable_frames=1, min_frames=2
+    )
+    try:
+        index = _drive_to_track(controller, image, 0)
+        saved_matches = controller.matches
+        saved_searches = controller.search_count
+        saved_state = controller.sm.state
+
+        true_corners = np.float32([[10, 10], [140, 10], [140, 140], [10, 140]])
+        drift = np.float32([10, 0, 10, 0, 10, 0, 10, 0]).reshape(4, 2)
+        controller.tracker.corners = (true_corners + drift).copy()
+        controller.update_homography()
+        detection = SimpleNamespace(rows=1, cols=1, corners=true_corners)
+        context = (image, index, controller._epoch, true_corners + drift)
+
+        assert controller._apply_reanchor(detection, context)
+        moved = controller.tracker.corners - (true_corners + drift)
+        # Half of the 10 px drift is removed on this re-anchor pass.
+        assert np.allclose(np.linalg.norm(moved, axis=1), 5.0, atol=0.1)
+        assert controller.sm.state == saved_state
+        assert controller.matches == saved_matches
+        assert controller.search_count == saved_searches
+    finally:
+        controller.close()
+
+
+def _drive_to_track(controller, image, index, timeout=2.0):
+    deadline = time.perf_counter() + timeout
+    while controller.sm.state != TrackState.TRACK and time.perf_counter() < deadline:
+        index += 1
+        controller.step(next_frame(image, index))
+        time.sleep(0.005)
+    assert controller.sm.state == TrackState.TRACK
+    return index
+
+
+def _lose_grid(controller, image, index):
+    original_update = controller.tracker.update
+    controller.tracker.update = lambda _frame: False
+    try:
+        for _ in range(controller.TRACKING_FAILURE_GRACE_FRAMES + 2):
+            index += 1
+            controller.step(next_frame(image, index))
+    finally:
+        controller.tracker.update = original_update
+    assert controller.sm.state == TrackState.SEARCH
+    assert controller.matches == ()
+    return index
+
+
+def test_reacquired_same_grid_reuses_remembered_results():
+    image, controller = make_case(
+        detector_delay=0.0, reader_delay=0.01, stable_frames=1, min_frames=2
+    )
+    try:
+        index = _drive_to_track(controller, image, 0)
+        saved_matches = controller.matches
+        saved_searches = controller.search_count
+        assert controller._remembered_grid is not None
+
+        index = _lose_grid(controller, image, index)
+        # Memory survives the tracking loss.
+        assert controller._remembered_grid is not None
+        assert controller.grid_reuse_count == 0
+
+        index = _drive_to_track(controller, image, index)
+        assert controller.matches == saved_matches
+        assert controller.search_count == saved_searches
+        assert controller.grid_reuse_count == 1
+    finally:
+        controller.close()
+
+
+def test_reacquired_different_grid_does_not_reuse_results():
+    class MutableReader:
+        def __init__(self):
+            self.letter = "A"
+
+        def read(self, _warped, rows, cols):
+            letter = self.letter
+            return [
+                [CellReading(letter, 0.95, ((letter, 0.95),)) for _ in range(cols)]
+                for _ in range(rows)
+            ]
+
+    image, controller = make_case(
+        detector_delay=0.0, reader_delay=0.0, stable_frames=1, min_frames=2
+    )
+    controller.reader = MutableReader()
+    try:
+        index = _drive_to_track(controller, image, 0)
+        saved_searches = controller.search_count
+        controller.reader.letter = "B"
+
+        index = _lose_grid(controller, image, index)
+        index = _drive_to_track(controller, image, index)
+        assert controller.grid_reuse_count == 0
+        assert controller.search_count == saved_searches + 1
+        assert controller._remembered_grid["letters"] == (("B",),)
+    finally:
+        controller.close()
+
+
 def test_lower_rank_ocr_result_does_not_replace_last_good_word_overlay():
     image, controller = make_case(reader_delay=0.01, min_frames=2)
 
