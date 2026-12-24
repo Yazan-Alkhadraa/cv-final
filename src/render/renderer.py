@@ -5,6 +5,7 @@ import cv2
 import numpy as np
 
 from ..contracts import CELL, MatchStatus
+from ..occlusion import skin_mask_of
 
 
 class AROverlayRenderer:
@@ -17,9 +18,11 @@ class AROverlayRenderer:
         (180, 80, 255),
         (0, 255, 255),
         (255, 180, 100),
+        (0, 0, 255),
+        (0, 128, 128),
     ]
 
-    def __init__(self, smoothing=0.25, line_width=12):
+    def __init__(self, smoothing=0.25, line_width=22):
         self.smoothing = smoothing
         self.line_width = line_width
         self.cached_overlay = None
@@ -55,11 +58,7 @@ class AROverlayRenderer:
             if not match.cells:
                 continue
 
-            color = (
-                (0, 165, 255)
-                if match.status == MatchStatus.DOUBT
-                else self.COLORS[index % len(self.COLORS)]
-            )
+            color = self.COLORS[index % len(self.COLORS)]
 
             points = []
 
@@ -126,7 +125,9 @@ class AROverlayRenderer:
         if self.smoothed_corners is None:
             self.smoothed_corners = current_corners.copy()
         else:
-            alpha = self.smoothing
+            # strong smoothing only for jitter; follow real motion immediately (no lag)
+            motion = float(np.linalg.norm(current_corners - self.smoothed_corners, axis=1).max())
+            alpha = min(1.0, max(self.smoothing, (motion - 1.0) / 4.0))
             self.smoothed_corners = (
                 alpha * current_corners
                 + (1.0 - alpha) * self.smoothed_corners
@@ -197,7 +198,7 @@ class AROverlayRenderer:
                 label = match.word
 
             elif match.status == MatchStatus.DOUBT:
-                color = (0, 165, 255)
+                color = self.COLORS[index % len(self.COLORS)]
                 label = match.word + "?"
 
             else:
@@ -230,6 +231,8 @@ class AROverlayRenderer:
 
     def render(self, bgr, scene, fps):
         output = bgr.copy()
+        if scene.H_inv is None:
+            self.smoothed_corners = None  # sheet lost: do not glide from the old pose
 
         if (
             scene.H_inv is not None
@@ -258,12 +261,13 @@ class AROverlayRenderer:
                 flags=cv2.INTER_LINEAR,
             )
 
-            alpha = warped[:, :, 3:4].astype(np.float32) / 255.0
-
-            output = (
-                output.astype(np.float32) * (1.0 - alpha)
-                + warped[:, :, :3].astype(np.float32) * alpha
-            ).clip(0, 255).astype(np.uint8)
+            # blend only where lines exist
+            x, y, w, h = cv2.boundingRect(warped[:, :, 3])
+            if w and h:
+                roi = output[y:y + h, x:x + w]
+                a = warped[y:y + h, x:x + w, 3].astype(np.uint16)
+                a = a[:, :, None]
+                roi[:] = ((roi * (255 - a) + warped[y:y + h, x:x + w, :3] * a) // 255)
 
             grid_corners = np.float32([
                 [0, 0],
@@ -285,5 +289,10 @@ class AROverlayRenderer:
                 2,
                 cv2.LINE_AA,
             )
+
+        if scene.H_inv is not None:
+            # nothing (lines or outline) is ever painted over the hand
+            hand = cv2.dilate(skin_mask_of(bgr), np.ones((7, 7), np.uint8)) > 0
+            output[hand] = bgr[hand]
 
         return self._draw_status(output, scene, fps)

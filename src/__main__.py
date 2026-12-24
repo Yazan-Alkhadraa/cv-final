@@ -168,6 +168,7 @@ def main():
 
         if key == ord("r"):
             controller.reset()
+            renderer.reset()
 
     source.release()
     cv2.destroyAllWindows()
