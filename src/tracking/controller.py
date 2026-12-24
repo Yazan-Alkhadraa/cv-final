@@ -4,6 +4,7 @@ Detection and OCR run on worker threads so the preview loop never waits for
 contour detection or character recognition. State transitions, voting and
 word search are committed on the LiveLoop thread.
 """
+
 from __future__ import annotations
 
 from concurrent.futures import Future, ThreadPoolExecutor
@@ -23,7 +24,7 @@ from .paper_detector import PaperDetector
 class TrackingController:
     """Stateful paper tracker compatible with ``LiveLoop.controller.step``."""
 
-    MAX_READ_ATTEMPTS = 5
+    MAX_READ_ATTEMPTS = 1
     # Retry as soon as a detection worker finishes; the worker itself serializes attempts.
     DETECTION_RETRY_FRAMES = 1
     TRACK_READ_INTERVAL = 5
@@ -54,7 +55,7 @@ class TrackingController:
         *,
         stable_frames=10,
         voting_window=5,
-        min_voting_frames=5,
+        min_voting_frames=1,
         min_confidence=0.6,
     ):
         self.detector = detector
@@ -86,9 +87,9 @@ class TrackingController:
         self._epoch = 0
         self._detection_started = None
         self._recognition_started = None
-        self._last_detection_frame = -10**9
-        self._last_paper_check = -10**9
-        self._last_reanchor_time = -10**9
+        self._last_detection_frame = -(10**9)
+        self._last_paper_check = -(10**9)
+        self._last_reanchor_time = -(10**9)
         self._current_warped = None
         self._current_gray = None
         self._closed = False
@@ -166,9 +167,9 @@ class TrackingController:
         self.detection_ms = 0.0
         self.read_error = None
         self.detection_error = None
-        self._last_detection_frame = -10**9
-        self._last_paper_check = -10**9
-        self._last_reanchor_time = -10**9
+        self._last_detection_frame = -(10**9)
+        self._last_paper_check = -(10**9)
+        self._last_reanchor_time = -(10**9)
 
     def _cancel_read(self):
         """Invalidate a pending OCR sample so stale/blurred frames cannot vote."""
@@ -260,7 +261,9 @@ class TrackingController:
             detection = future.result()
             self.detection_error = None
             self.detection_count += 1
-        except Exception as exc:  # do not kill the live preview for a detector exception
+        except (
+            Exception
+        ) as exc:  # do not kill the live preview for a detector exception
             self.detection_error = f"{type(exc).__name__}: {exc}"
             if self.debug:
                 print(f"Grid detection failed: {self.detection_error}")
@@ -320,17 +323,25 @@ class TrackingController:
 
                 cells = [cell for row in matrix for cell in row]
                 valid_cells = [
-                    cell for cell in cells
+                    cell
+                    for cell in cells
                     if len(str(getattr(cell, "letter", "")).strip()) == 1
                     and "A" <= str(getattr(cell, "letter", "")).strip().upper() <= "Z"
                 ]
                 coverage = len(valid_cells) / max(1, len(cells))
                 mean_confidence = (
-                    float(np.mean([
-                        np.clip(float(getattr(cell, "confidence", 0.0)), 0.0, 1.0)
-                        for cell in valid_cells
-                    ]))
-                    if valid_cells else 0.0
+                    float(
+                        np.mean(
+                            [
+                                np.clip(
+                                    float(getattr(cell, "confidence", 0.0)), 0.0, 1.0
+                                )
+                                for cell in valid_cells
+                            ]
+                        )
+                    )
+                    if valid_cells
+                    else 0.0
                 )
 
                 # Confirmed words are strongest evidence of the correct
@@ -371,8 +382,7 @@ class TrackingController:
         """Normalized letters of a cell matrix, for grid-identity comparison."""
         return tuple(
             tuple(
-                str(getattr(cell, "letter", cell) or "").strip().upper()
-                for cell in row
+                str(getattr(cell, "letter", cell) or "").strip().upper() for cell in row
             )
             for row in matrix
         )
@@ -433,7 +443,9 @@ class TrackingController:
 
         self._read_future = None
         if self._recognition_started is not None:
-            self.recognition_ms = (time.perf_counter() - self._recognition_started) * 1000.0
+            self.recognition_ms = (
+                time.perf_counter() - self._recognition_started
+            ) * 1000.0
             self._recognition_started = None
         if self._read_epoch != self._epoch:
             return False
@@ -457,7 +469,9 @@ class TrackingController:
                 self.read_error = None
                 if self.debug:
                     degrees = (self.last_read_rotation * 90) % 360
-                    print(f"OCR orientation selected: {degrees} degrees CCW", flush=True)
+                    print(
+                        f"OCR orientation selected: {degrees} degrees CCW", flush=True
+                    )
             return accepted
         except Exception as exc:  # preserve preview even if OCR fails
             self.read_error = f"{type(exc).__name__}: {exc}"
@@ -546,13 +560,19 @@ class TrackingController:
         for match in matches:
             status = getattr(match, "status", MatchStatus.NOT_FOUND)
             word = getattr(match, "word", "")
-            if word in best_status and priority.get(status, 0) > priority[best_status[word]]:
+            if (
+                word in best_status
+                and priority.get(status, 0) > priority[best_status[word]]
+            ):
                 best_status[word] = status
 
         found_words = [w for w in self.words if best_status[w] == MatchStatus.FOUND]
         doubtful_words = [w for w in self.words if best_status[w] == MatchStatus.DOUBT]
 
-        print("\n" + "=" * 18 + f" Accepted Grid #{self.search_count} " + "=" * 18, flush=True)
+        print(
+            "\n" + "=" * 18 + f" Accepted Grid #{self.search_count} " + "=" * 18,
+            flush=True,
+        )
         for row in matrix:
             print(
                 " ".join(
@@ -602,17 +622,22 @@ class TrackingController:
         if not cells:
             return 0.0
         valid = [
-            cell for cell in cells
+            cell
+            for cell in cells
             if len(str(getattr(cell, "letter", "")).strip()) == 1
             and "A" <= str(getattr(cell, "letter", "")).strip().upper() <= "Z"
         ]
         if not valid:
             return 0.0
         coverage = len(valid) / len(cells)
-        confidence = float(np.mean([
-            np.clip(float(getattr(cell, "confidence", 0.0)), 0.0, 1.0)
-            for cell in valid
-        ]))
+        confidence = float(
+            np.mean(
+                [
+                    np.clip(float(getattr(cell, "confidence", 0.0)), 0.0, 1.0)
+                    for cell in valid
+                ]
+            )
+        )
         return 0.5 * coverage + 0.5 * confidence
 
     def _match_rank(self, matches):
@@ -626,7 +651,10 @@ class TrackingController:
         for match in matches:
             word = getattr(match, "word", "")
             status = getattr(match, "status", MatchStatus.NOT_FOUND)
-            if word in best_status and priority.get(status, 0) > priority[best_status[word]]:
+            if (
+                word in best_status
+                and priority.get(status, 0) > priority[best_status[word]]
+            ):
                 best_status[word] = status
         return (
             sum(status == MatchStatus.FOUND for status in best_status.values()),
@@ -683,9 +711,7 @@ class TrackingController:
             # Do not let a succession of tiny accepted quality regressions
             # gradually lower the baseline used to protect the last result.
             self.best_result_quality = max(self.best_result_quality or 0.0, quality)
-        self._remember_grid(
-            matrix, new_matches, signature, quality, match_rank
-        )
+        self._remember_grid(matrix, new_matches, signature, quality, match_rank)
 
         if self.debug:
             self._debug_print_result(matrix, new_matches)
@@ -820,7 +846,8 @@ class TrackingController:
             if self.sm.state == TrackState.SEARCH:
                 if (
                     self._detection_future is None
-                    and int(frame.index) - self._last_detection_frame >= self.DETECTION_RETRY_FRAMES
+                    and int(frame.index) - self._last_detection_frame
+                    >= self.DETECTION_RETRY_FRAMES
                 ):
                     self._start_detection(frame)
             return self.make_scene()
@@ -908,7 +935,10 @@ class TrackingController:
                         reading_done=True,
                     )
                     self.read_attempts = 0
-                elif self.read_attempts >= self.MAX_READ_ATTEMPTS and self._read_future is None:
+                elif (
+                    self.read_attempts >= self.MAX_READ_ATTEMPTS
+                    and self._read_future is None
+                ):
                     # Do not remain in READ forever because one cell is uncertain.
                     # Search the best available candidates; matches based on alternatives
                     # are reported as DOUBT by StraightLineSearcher.
@@ -937,7 +967,11 @@ class TrackingController:
                 self.voter.reset()
 
         elif self.sm.state == TrackState.TRACK:
-            if stable and not blurry and (self.occluded is None or not self.occluded.any()):
+            if (
+                stable
+                and not blurry
+                and (self.occluded is None or not self.occluded.any())
+            ):
                 self.stable_track_count += 1
                 # Use the primary letters plus OCR alternatives. This lets the
                 # tolerant search recover words without waiting for all 100 cells
@@ -978,7 +1012,9 @@ class TrackingController:
             "searches": self.search_count,
             "grid_reuses": self.grid_reuse_count,
             "paper_replacements": self.paper_replacement_count,
-            "tracking_points": len(self.tracker.points) if self.tracker.points is not None else 0,
+            "tracking_points": (
+                len(self.tracker.points) if self.tracker.points is not None else 0
+            ),
             "tracking_error": self.tracker.error,
             "state": self.sm.state.name,
         }
