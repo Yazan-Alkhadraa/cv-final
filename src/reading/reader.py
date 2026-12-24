@@ -97,8 +97,13 @@ class TemplateLetterReader:
         inner = cell[m:CELL - m, m:CELL - m]
 
         blur = cv.GaussianBlur(inner, (3, 3), 0)
-        _, binary = cv.threshold(
-            blur, 0, 255, cv.THRESH_BINARY_INV + cv.THRESH_OTSU
+        binary = cv.adaptiveThreshold(
+            blur,
+            255,
+            cv.ADAPTIVE_THRESH_GAUSSIAN_C,
+            cv.THRESH_BINARY_INV,
+            11,
+            3
         )
 
         n, labels, stats, _ = cv.connectedComponentsWithStats(binary, connectivity=8)
