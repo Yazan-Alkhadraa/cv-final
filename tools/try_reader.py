@@ -3,7 +3,7 @@ import cv2 as cv
 from src.contracts import CELL
 from src.search.engine import StraightLineSearcher
 
-from ..src.reading.reader import TemplateLetterReader
+from src.reading.reader import TemplateLetterReader
 import numpy as np
 from sklearn.metrics import confusion_matrix
 import matplotlib.pyplot as plt

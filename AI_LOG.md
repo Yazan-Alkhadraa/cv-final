@@ -15,3 +15,8 @@
 ### Known limitation
 
 - `clean_ink` can drop letters that touch grid lines.
+
+## T5 (AI assisted: Claude)
+- Merge of group code; fixed cell mapping after rotation; fixed sheet orientation across frames.
+- Optical-flow fallback/periodic detection, hand and object occlusion, motion-aware smoothing.
+- Synthetic measurement: experiments/T5/measure_projection.py (not yet verified on a real camera).
