@@ -59,11 +59,19 @@ def follow(prev_gray, image, gray, H, rows, cols):
         return None
     lk = dict(winSize=(21, 21), maxLevel=3)
     p1, st, _ = cv2.calcOpticalFlowPyrLK(prev_gray, gray, p0, None, **lk)
+    if p1 is None or st is None:
+        return None
     back, st2, _ = cv2.calcOpticalFlowPyrLK(gray, prev_gray, p1, None, **lk)
-    good = (st.ravel() == 1) & (st2.ravel() == 1) & (np.linalg.norm(back - p0, axis=2).ravel() < 1.0)
+    if back is None or st2 is None:
+        return None
+    good = (
+        (st.ravel() == 1)
+        & (st2.ravel() == 1)
+        & (np.linalg.norm(back - p0, axis=2).ravel() < 1.0)
+    )
     if good.sum() < 12:
         return None
     M, inliers = cv2.findHomography(p0[good], p1[good], cv2.RANSAC, 2.0)
-    if M is None or inliers.sum() < 12:
+    if M is None or inliers is None or int(inliers.sum()) < 12:
         return None
     return H @ np.linalg.inv(M)

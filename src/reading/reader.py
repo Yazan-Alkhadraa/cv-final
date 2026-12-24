@@ -1,17 +1,24 @@
-"""T3a (Student C). Stub: returns blank cells so the pipeline runs. Keep the class name."""
-from ..contracts import CELL, CellReading, MatchStatus
-import cv2 as cv
-import numpy as np 
+"""T3a: classical A-Z template reader for perspective-corrected word-search grids."""
 import os
-import matplotlib.pyplot as plt
-from sklearn.metrics import confusion_matrix
-from ..contracts import MatchStatus
+
+import cv2 as cv
+import numpy as np
+
+from ..contracts import CELL, CellReading, MatchStatus
 
 
 
 class TemplateLetterReader:
-    
-    
+    """Template-based A-Z reader for perspective-corrected grids.
+
+    The detector already warps the detected grid to ``rows*CELL`` by
+    ``cols*CELL``. Keep that geometry and preserve grayscale polarity; each
+    cell is binarized locally in ``_cell_to_character``.
+    """
+
+    def __init__(self, debug=False):
+        self.debug = bool(debug)
+
     def _crop_to_grid(self, gray, rows, cols):
         """يقص الصورة على منطقة الحروف الفعلية بدون ما يفترض حجم معين."""
         H, W = gray.shape
@@ -55,22 +62,25 @@ class TemplateLetterReader:
 
 
     def _prepare_grid(self, gray, rows, cols):
-        # الحروف لازم تكون غامقة على خلفية فاتحة
-        if np.median(gray) < 127:
-            gray = 255 - gray
+        """Preserve detector geometry and original ink polarity.
 
-        grid = self._crop_to_grid(gray, rows, cols)
+        A dim page is not evidence that the ink is white: the old global
+        median inversion flipped dark printed letters on underexposed paper.
+        Closing/division then distorted their strokes. The detector already
+        returns a rectified grid, so only resize when strictly necessary.
+        Local Otsu thresholding is applied independently to every cell.
+        """
+        if gray.ndim == 3:
+            gray = cv.cvtColor(gray, cv.COLOR_BGR2GRAY)
+        if gray.dtype != np.uint8:
+            gray = cv.normalize(gray, None, 0, 255, cv.NORM_MINMAX).astype(np.uint8)
 
-        # كل خلية تصير CELL × CELL مربعة بالضبط
-        W, H = cols * CELL, rows * CELL
-        interp = cv.INTER_AREA if grid.shape[1] > W else cv.INTER_CUBIC
-        grid = cv.resize(grid, (W, H), interpolation=interp)
+        width, height = cols * CELL, rows * CELL
+        if gray.shape[:2] == (height, width):
+            return np.ascontiguousarray(gray)
 
-        # توحيد الإضاءة: نشيل الخلفية بالـ closing ونقسم عليها
-        k = self._normalize_odd_size(CELL // 2)
-        kernel = cv.getStructuringElement(cv.MORPH_ELLIPSE, (k, k))
-        background = cv.morphologyEx(grid, cv.MORPH_CLOSE, kernel)
-        return cv.divide(grid, background, scale=255)
+        interpolation = cv.INTER_AREA if gray.shape[1] > width else cv.INTER_CUBIC
+        return cv.resize(gray, (width, height), interpolation=interpolation)
 
 
     def _extract_cells(self, grid, rows, cols):
@@ -210,57 +220,23 @@ class TemplateLetterReader:
 
     def _read_grid(self, grid, rows, cols):
         cells = self._extract_cells(grid, rows, cols)
-        templates = self._get_templates()
-        readings = []
+        characters = []
+        positions = []
+        readings = [[CellReading("", 0.0, ()) for _ in range(cols)] for _ in range(rows)]
 
-        for i, row in enumerate(cells):
-            row_readings = []
-            for j, cell in enumerate(row):
+        for row_index, row in enumerate(cells):
+            for col_index, cell in enumerate(row):
                 character = self._cell_to_character(cell)
+                if character is not None:
+                    characters.append(character)
+                    positions.append((row_index, col_index))
 
-                if character is None:
-                    row_readings.append(CellReading("", 0.0, ()))
-                    continue
-
-                letter, confidence, candidates = self._match_template(
-                    character, templates
-                )
-                orig = letter
-                names = [c[0] for c in candidates]
-                top2 = set(names[:2])
-
-                # تصحيح C/G
-                if letter == "G":
-                    region = character[24:40, 32:56]
-                    if cv.countNonZero(region) < 30:
-                        letter = "C"
-
-                # تصحيح I/T
-                # if letter in ("I", "T"):
-                #     letter = self._fix_i_t(character)
-
-                # تصحيح H/M/N (شرط أوسع)
-                # hmn = {"H", "M", "N"}
-                # if letter in hmn and len(hmn & set(names[:3])) >= 2:
-                #     letter = self._fix_hmn(character)
-
-                # # تصحيح H/K
-                # if top2 == {"H", "K"}:
-                #     mid, _ = self._hmn_features(character)
-                #     letter = "H" if mid > 0.71 else "K"
-
-                # # تصحيح E/F/K
-                # if top2 <= {"E", "F", "K"}:
-                #     letter = self._fix_efk(character)
-                    
-                # تصحيح P/R
-                if letter in ("P", "R"):
-                    letter = self._fix_pr(character)
-                        
-                row_readings.append(
-                    CellReading(letter, confidence, tuple(candidates))
-                )
-            readings.append(row_readings)
+        templates = self._get_templates()
+        classified = self._match_templates_batch(characters, templates)
+        for (row_index, col_index), (letter, confidence, candidates) in zip(positions, classified):
+            readings[row_index][col_index] = CellReading(
+                letter, confidence, tuple(candidates)
+            )
 
         return readings
 
@@ -274,16 +250,14 @@ class TemplateLetterReader:
         
         
         
-        dbg = cv.cvtColor(grid, cv.COLOR_GRAY2BGR)
-        for k in range(rows + 1):
-            cv.line(dbg, (0, k * CELL), (cols * CELL, k * CELL), (0, 0, 255), 1)
-        for k in range(cols + 1):
-            cv.line(dbg, (k * CELL, 0), (k * CELL, rows * CELL), (0, 0, 255), 1)
-        cv.imwrite(f"debug_grid_{rows}x{cols}.png", dbg)
-        
-        
-        
-        
+        if self.debug:
+            dbg = cv.cvtColor(grid, cv.COLOR_GRAY2BGR)
+            for k in range(rows + 1):
+                cv.line(dbg, (0, k * CELL), (cols * CELL, k * CELL), (0, 0, 255), 1)
+            for k in range(cols + 1):
+                cv.line(dbg, (k * CELL, 0), (k * CELL, rows * CELL), (0, 0, 255), 1)
+            cv.imwrite(f"debug_grid_{rows}x{cols}.png", dbg)
+
         return self._read_grid(grid, rows, cols)
         
         
@@ -456,7 +430,10 @@ class TemplateLetterReader:
             "generated"
         )
 
-        for font_name in os.listdir(generated_dir):
+        if not os.path.isdir(generated_dir):
+            raise FileNotFoundError(f"template directory not found: {generated_dir}")
+
+        for font_name in sorted(os.listdir(generated_dir)):
             font_dir = os.path.join(generated_dir, font_name)
 
             if not os.path.isdir(font_dir):
@@ -479,6 +456,7 @@ class TemplateLetterReader:
 
     
     def _plot_confusion_matrix(self, cm, labels):
+        import matplotlib.pyplot as plt
 
         fig, ax = plt.subplots(figsize=(16, 14))
 
@@ -701,116 +679,71 @@ class TemplateLetterReader:
     
         
     
-    def _compute_hog(self, character):
-        """Extract HOG descriptor from a normalized 64x64 character."""
+    def _get_template_bank(self, templates):
+        """Build a normalized template-vector bank once per reader instance.
 
-        if character.ndim == 3:
-            character = cv.cvtColor(character, cv.COLOR_BGR2GRAY)
+        For equal-sized images, TM_CCOEFF_NORMED is normalized correlation
+        between mean-centred flattened vectors. A single matrix multiply can
+        score all template images for all cells in one operation.
+        """
+        if hasattr(self, "_template_bank_cache"):
+            return self._template_bank_cache
 
-        character = cv.resize(character, (64, 64))
-        character = character.astype(np.uint8)
+        labels, vectors = [], []
+        for letter in sorted(templates):
+            for _font_name, template in templates[letter]:
+                vector = template.astype(np.float32).reshape(-1)
+                vector -= float(vector.mean())
+                norm = float(np.linalg.norm(vector))
+                if norm <= 1e-8:
+                    continue
+                vectors.append(vector / norm)
+                labels.append(letter)
 
-        hog = cv.HOGDescriptor(
-            (64, 64),  # winSize
-            (16, 16),  # blockSize
-            (8, 8),    # blockStride
-            (8, 8),    # cellSize
-            9          # nbins
-        )
+        if not vectors:
+            raise RuntimeError("No usable A-Z templates were loaded")
 
-        return hog.compute(character).flatten()
-    
-    
+        bank = np.ascontiguousarray(np.stack(vectors), dtype=np.float32)
+        unique_letters = tuple(sorted(set(labels)))
+        letter_indices = {
+            letter: np.asarray([i for i, label in enumerate(labels) if label == letter], dtype=np.int32)
+            for letter in unique_letters
+        }
+        self._template_bank_cache = (bank, unique_letters, letter_indices)
+        return self._template_bank_cache
+
+    def _match_templates_batch(self, characters, templates):
+        if not characters:
+            return []
+
+        bank, letters, letter_indices = self._get_template_bank(templates)
+        vectors = np.stack([ch.astype(np.float32).reshape(-1) for ch in characters])
+        vectors -= vectors.mean(axis=1, keepdims=True)
+        norms = np.linalg.norm(vectors, axis=1, keepdims=True)
+        valid = norms[:, 0] > 1e-8
+        vectors[valid] /= norms[valid]
+        vectors[~valid] = 0.0
+
+        template_scores = vectors @ bank.T
+        letter_scores = np.column_stack([
+            template_scores[:, letter_indices[letter]].max(axis=1)
+            for letter in letters
+        ])
+        top_indices = np.argsort(letter_scores, axis=1)[:, ::-1][:, :3]
+
+        results = []
+        for row_index, indices in enumerate(top_indices):
+            candidates = [
+                (letters[int(index)], float(np.clip((letter_scores[row_index, index] + 1.0) * 0.5, 0.0, 1.0)))
+                for index in indices
+            ]
+            results.append((candidates[0][0], candidates[0][1], candidates))
+        return results
+
     def _match_template(self, character, templates):
-        candidates = []
+        """Single-character compatibility wrapper around the vectorized matcher."""
+        return self._match_templates_batch([character], templates)[0]
 
-        character_holes = self._count_holes(character)
-        character_ratio = self._get_aspect_ratio(character)
-        character_edges = self._extract_edges(character)
-
-        # HOG of the input character (computed once)
-        character_hog = self._compute_hog(character)
-
-        # Cache HOG descriptors of templates
-        if not hasattr(self, "_hog_cache"):
-            self._hog_cache = {}
-
-        for letter, font_templates in templates.items():
-            best_letter_score = -1
-
-            for font_name, template in font_templates:
-
-                # 1. Template Matching
-                result = cv.matchTemplate(
-                    character, template, cv.TM_CCOEFF_NORMED
-                )
-                tm_score = cv.minMaxLoc(result)[1]
-                tm_score = np.clip((tm_score + 1) / 2, 0, 1)
-
-                # 2. Holes
-                template_holes = self._count_holes(template)
-                holes_score = (
-                    1.0 if character_holes == template_holes else 0.0
-                )
-
-                # 3. Aspect Ratio
-                template_ratio = self._get_aspect_ratio(template)
-                ratio_difference = abs(character_ratio - template_ratio)
-                ratio_score = 1 / (1 + ratio_difference)
-
-                # 4. Chamfer Distance
-                template_edges = self._extract_edges(template)
-
-                if (np.count_nonzero(character_edges) == 0 or
-                        np.count_nonzero(template_edges) == 0):
-                    chamfer_score = 0.0
-                else:
-                    chamfer_distance = self._chamfer_distance(
-                        character_edges, template_edges
-                    )
-                    chamfer_score = 1 / (1 + chamfer_distance)
-
-                # 5. HOG Distance
-                cache_key = (letter, font_name)
-
-                if cache_key not in self._hog_cache:
-                    self._hog_cache[cache_key] = self._compute_hog(template)
-
-                template_hog = self._hog_cache[cache_key]
-
-                hog_distance = np.linalg.norm(
-                    character_hog - template_hog
-                )
-
-                hog_score = 1 / (1 + hog_distance)
-                
-                
-                
-
-                # Combined score
-                final_score = (
-                    0.35 * tm_score +
-                    0.20 * holes_score +
-                    0.15 * ratio_score +
-                    0.15 * chamfer_score +
-                    0.15 * hog_score
-                )
-
-                if final_score > best_letter_score:
-                    best_letter_score = final_score
-
-            candidates.append((letter, best_letter_score))
-
-        candidates.sort(key=lambda item: item[1], reverse=True)
-
-        top_candidates = candidates[:3]
-
-        return top_candidates[0][0], top_candidates[0][1], top_candidates
-
-    
-
-
-    
     def _read_rotations(self, warped, rows, cols, searcher, words):
 
         rotations = [
@@ -836,7 +769,7 @@ class TemplateLetterReader:
         ]
 
         best_rotation = None
-        best_count = -1
+        best_score = (-1, -1)
 
         for title, rotated, rotated_rows, rotated_cols in rotations:
 
@@ -847,25 +780,29 @@ class TemplateLetterReader:
             matches = searcher.search(results, words)
 
             found_count = sum(
-                match.status != MatchStatus.NOT_FOUND
-                for match in matches
+                match.status == MatchStatus.FOUND for match in matches
             )
+            doubtful_count = sum(
+                match.status == MatchStatus.DOUBT for match in matches
+            )
+            score = (found_count, doubtful_count)
 
-            print(f"\n{'=' * 20} {title} {'=' * 20}")
-
-            for row in results:
-                letters = " ".join(reading.letter for reading in row)
-                print(letters)
-
-            print(f"Found Words: {found_count}/{len(words)}")
-
-            # الاحتفاظ بأفضل اتجاه
-            if found_count > best_count:
-                best_count = found_count
+            # Prefer confirmed matches over doubtful matches when selecting
+            # the sheet orientation; doubtful matches are only the tie-breaker.
+            if score > best_score:
+                best_score = score
                 best_rotation = (title, rotated, results, matches)
 
        
         
+        if self.debug and best_rotation is not None:
+            title, _rotated, results, matches = best_rotation
+            found_count = sum(m.status != MatchStatus.NOT_FOUND for m in matches)
+            print(f"\n{'=' * 20} Selected: {title} {'=' * 20}")
+            for row in results:
+                print(" ".join(reading.letter or "?" for reading in row))
+            print(f"Found Words: {found_count}/{len(words)}")
+
         return best_rotation
 
     

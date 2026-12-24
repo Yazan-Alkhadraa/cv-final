@@ -267,3 +267,19 @@ def test_grabber_survives_short_glitches_and_reports_camera_rate():
     time.sleep(0.1)
     assert grabber.rate() > 0
     grabber.stop()
+
+
+def test_video_source_can_use_latest_frame_capture(monkeypatch):
+    FakeCamera.instances.clear()
+    monkeypatch.setattr(source_module.cv2, "VideoCapture", FakeCamera)
+    src = VideoSource("0", size=(640, 480), threaded=True)
+    try:
+        frame = src.read()
+        assert frame is not None
+        assert src.info()["threaded"] is True
+        assert src._grabber is not None and src._grabber.seq >= 1
+        assert src.index == frame.index
+        assert "latest-frame capture" in src.describe()
+    finally:
+        src.release()
+    assert src._grabber is None

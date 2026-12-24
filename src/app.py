@@ -44,31 +44,45 @@ class LiveLoop:
 
     # ---- the loop ----
     def run(self) -> dict:
+        source_ended = False
         try:
             while True:
+                if self.max_frames is not None and self.timer.frames >= self.max_frames:
+                    break
                 if self.paused:
                     key = self._wait(30)
+                elif source_ended:
+                    # Still images and completed videos keep their last frame
+                    # on screen. Revisit that frame so asynchronous OCR can
+                    # finish and the LOCK -> READ -> TRACK states can advance.
+                    key = self._step(repeat=True)
                 else:
-                    if self.max_frames is not None and self.timer.frames >= self.max_frames:
-                        break
                     key = self._step()
                     if key is None:
-                        break
+                        # Keep a single image or the last video frame visible
+                        # until the user closes the window.
+                        if self.show and self.view is not None:
+                            source_ended = True
+                            key = -1
+                        else:
+                            break
                 if not self.handle_key(key):
                     break
         finally:
             self.source.release()
+            if hasattr(self.controller, "close"):
+                self.controller.close()
             if self.show:
                 cv2.destroyAllWindows()
             summary = self.write_timing()
         return summary
 
-    def _step(self):
-        """One loop iteration. Returns the pressed key, or None when the source ended."""
+    def _step(self, repeat=False):
+        """One loop iteration; repeat=True reuses the last frame after EOF."""
         t = self.timer
         t.begin()
         with t.stage("capture"):
-            frame = self.source.read()
+            frame = self.frame if repeat else self.source.read()
         if frame is None:
             return None
         for name, seconds in (getattr(self.source, "last_timing", None) or {}).items():
@@ -77,14 +91,14 @@ class LiveLoop:
             scene = self.controller.step(frame)
         with t.stage("render"):
             view = self.renderer.render(frame.image, scene, t.recent_fps())
+        self.frame, self.scene, self.view = frame, scene, view
         with t.stage("hud"):
             if self.hud:
                 draw_hud(view, self.hud_lines())
-        self.frame, self.scene, self.view = frame, scene, view
         with t.stage("display"):
             key = self._wait(1)
         t.end()
-        if self.debug and frame.index % 30 == 0:
+        if self.debug and self.timer.frames % 30 == 0:
             print(" | ".join(self.hud_lines()))
         return key
 
@@ -103,6 +117,19 @@ class LiveLoop:
         lines = [f"FPS {t.recent_fps():.1f}   run median {median if median is not None else '-'}   frame {self.frame.index if self.frame else 0}",
                  f"ms: {stages}" if stages else "ms: -",
                  self.source.describe()]
+        if hasattr(self.controller, "recognition_ms"):
+            status = "OCR pending" if self.controller.recognition_pending else f"OCR last {self.controller.recognition_ms:.0f} ms"
+            if getattr(self.controller, "read_attempts", 0):
+                status += f" ({self.controller.read_attempts}/{self.controller.MAX_READ_ATTEMPTS})"
+            lines.append(status)
+        if getattr(self.controller, "detection_pending", False):
+            lines.append("Grid detection pending")
+        elif getattr(self.controller, "detection_ms", 0.0):
+            lines.append(f"Grid detect last {self.controller.detection_ms:.0f} ms")
+        if getattr(self.controller, "read_error", None):
+            lines.append("OCR error: " + self.controller.read_error[:70])
+        elif getattr(self.controller, "detection_error", None):
+            lines.append("Detection error: " + self.controller.detection_error[:70])
         dropped = getattr(self.source, "dropped", 0)
         if dropped:
             lines[2] += f"   dropped {dropped}"
@@ -127,6 +154,8 @@ class LiveLoop:
             self.hud = not self.hud
         elif key == ord("r"):
             self.controller.reset()
+            if hasattr(self.renderer, "reset"):
+                self.renderer.reset()
         return True
 
     def save_snapshot(self):
@@ -151,6 +180,10 @@ class LiveLoop:
     def write_timing(self) -> dict:
         summary = self.timer.summary()
         summary["source"] = self.source.info() if hasattr(self.source, "info") else {}
+        if hasattr(self.controller, "get_statistics"):
+            summary["tracking"] = self.controller.get_statistics()
         if self.timing_path:
-            Path(self.timing_path).write_text(json.dumps(summary, indent=2), encoding="utf-8")
+            timing_file = Path(self.timing_path)
+            timing_file.parent.mkdir(parents=True, exist_ok=True)
+            timing_file.write_text(json.dumps(summary, indent=2), encoding="utf-8")
         return summary

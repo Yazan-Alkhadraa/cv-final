@@ -177,11 +177,27 @@ class VideoSource:
         size=(1280, 720),
         loop=False,
         fallback=True,
+        *,
+        backend="auto",
+        fourcc="MJPG",
+        fps=30,
+        buffer_size=1,
+        threaded=False,
     ):
         self.source = str(source)
         self.mirror = mirror
         self.loop = loop
         self.index = 0
+        self.backend = backend
+        self.fourcc = fourcc
+        self.requested_fps = fps
+        self.buffer_size = buffer_size
+        self.threaded = bool(threaded and self.source.isdigit())
+        self._grabber = None
+        self._last_seq = 0
+        self.dropped = 0
+        self.last_timing = {}
+        self._camera_report = {}
 
         self.files = None
         self.cap = None
@@ -234,6 +250,10 @@ class VideoSource:
                 int(self.source),
                 size,
                 fallback,
+                backend,
+                fourcc,
+                fps,
+                buffer_size,
             )
             return
 
@@ -262,15 +282,21 @@ class VideoSource:
         self._width = image.shape[1]
         self._height = image.shape[0]
 
-    def _open_camera_source(self, index, size, fallback):
-        cap, report = open_camera(index, size=size)
+    def _open_camera_source(self, index, size, fallback, backend, fourcc, fps, buffer_size):
+        cap, report = open_camera(
+            index, size=size, backend=backend, fourcc=fourcc,
+            fps=fps, buffer_size=buffer_size,
+        )
         self.warnings.extend(report["warnings"])
+        self._camera_report = dict(report)
 
         ok, image, _, _ = timed_read(cap)
 
         if ok and image is not None:
             self.cap = cap
             self._cap = cap
+            if self.threaded:
+                self._grabber = LatestFrameGrabber(cap).start()
             return
 
         cap.release()
@@ -297,14 +323,21 @@ class VideoSource:
             cap, report = open_camera(
                 index,
                 size=fallback_size,
+                backend=backend,
+                fourcc=fourcc,
+                fps=fps,
+                buffer_size=buffer_size,
             )
 
             ok, image, _, _ = timed_read(cap)
 
             if ok and image is not None:
                 self.warnings.extend(report["warnings"])
+                self._camera_report = dict(report)
                 self.cap = cap
                 self._cap = cap
+                if self.threaded:
+                    self._grabber = LatestFrameGrabber(cap).start()
                 return
 
             cap.release()
@@ -329,34 +362,58 @@ class VideoSource:
                 )
 
         else:
-            ok, image, _, _ = timed_read(self._cap)
+            if self.kind == "camera" and self._grabber is not None:
+                wait_start = time.perf_counter()
+                latest = self._grabber.latest(self._last_seq, timeout=1.0)
+                consumer_wait = time.perf_counter() - wait_start
+                if latest is None:
+                    reason = "stopped delivering frames" if not self._grabber.running else "timed out waiting for a frame"
+                    raise SourceError(f"camera {self.source} {reason}")
 
-            if not ok or image is None:
-                if self.kind == "camera":
-                    self._consecutive_failures += 1
+                image, timestamp, seq = latest
+                skipped = max(0, seq - self._last_seq - 1)
+                self.dropped += skipped
+                self._last_seq = seq
+                self.index = seq
+                self.last_timing = {
+                    "cam_wait": self._grabber.last_wait_s,
+                    "decode": self._grabber.last_decode_s,
+                    "consumer_wait": consumer_wait,
+                }
+                frame_timestamp = timestamp
+            else:
+                ok, image, wait_s, decode_s = timed_read(self._cap)
+                self.last_timing = {"cam_wait": wait_s, "decode": decode_s}
 
-                    # Retry a small number of transient camera failures.
-                    for _ in range(self._max_read_failures):
-                        time.sleep(0.01)
-                        ok, image, _, _ = timed_read(self._cap)
+                if not ok or image is None:
+                    if self.kind == "camera":
+                        self._consecutive_failures += 1
 
-                        if ok and image is not None:
-                            self._consecutive_failures = 0
-                            break
+                        # Retry a small number of transient camera failures.
+                        for _ in range(self._max_read_failures):
+                            time.sleep(0.01)
+                            ok, image, wait_s, decode_s = timed_read(self._cap)
 
-                    if not ok or image is None:
-                        raise SourceError(
-                            f"camera {self.source} stopped delivering frames"
-                        )
+                            if ok and image is not None:
+                                self._consecutive_failures = 0
+                                self.last_timing = {"cam_wait": wait_s, "decode": decode_s}
+                                break
 
-                elif self.loop:
-                    self._cap.set(cv2.CAP_PROP_POS_FRAMES, 0)
-                    ok, image, _, _ = timed_read(self._cap)
+                        if not ok or image is None:
+                            raise SourceError(
+                                f"camera {self.source} stopped delivering frames"
+                            )
 
-                    if not ok or image is None:
+                    elif self.loop:
+                        self._cap.set(cv2.CAP_PROP_POS_FRAMES, 0)
+                        ok, image, wait_s, decode_s = timed_read(self._cap)
+                        self.last_timing = {"cam_wait": wait_s, "decode": decode_s}
+
+                        if not ok or image is None:
+                            return None
+                    else:
                         return None
-                else:
-                    return None
+                frame_timestamp = time.perf_counter()
 
         if self.mirror:
             image = cv2.flip(image, 1)
@@ -364,10 +421,11 @@ class VideoSource:
         frame = Frame(
             image=image,
             index=self.index,
-            timestamp=time.perf_counter(),
+            timestamp=locals().get("frame_timestamp", time.perf_counter()),
         )
 
-        self.index += 1
+        if self._grabber is None:
+            self.index += 1
         return frame
 
     def __iter__(self):
@@ -391,12 +449,20 @@ class VideoSource:
                 "mirrored": self.mirror,
             }
 
+        # Use the values captured at camera-open time. Calling VideoCapture.get
+        # from the UI thread while the grabber thread is reading the same
+        # capture object is not guaranteed to be thread-safe.
         return {
             "kind": self.kind,
             "count": None,
-            "width": int(self._cap.get(cv2.CAP_PROP_FRAME_WIDTH)),
-            "height": int(self._cap.get(cv2.CAP_PROP_FRAME_HEIGHT)),
+            "width": int(self._camera_report.get("width", 0)),
+            "height": int(self._camera_report.get("height", 0)),
+            "fps_reported": float(self._camera_report.get("fps", 0.0) or 0.0),
             "mirrored": self.mirror,
+            "threaded": self.threaded,
+            "dropped": self.dropped,
+            "backend": self.backend,
+            "fourcc": self._camera_report.get("fourcc", self.fourcc),
         }
 
     def describe(self):
@@ -414,13 +480,22 @@ class VideoSource:
 
         if self.mirror:
             description += " (mirrored)"
+        if self.threaded:
+            description += " (latest-frame capture)"
 
         if self.warnings:
             description += "; " + "; ".join(self.warnings)
 
         return description
 
+    @property
+    def camera_fps(self):
+        return self._grabber.rate() if self._grabber is not None else 0.0
+
     def release(self):
+        if self._grabber is not None:
+            self._grabber.stop()
+            self._grabber = None
         if self._cap is not None:
             self._cap.release()
             self._cap = None
@@ -457,6 +532,8 @@ class LatestFrameGrabber:
         self._condition = threading.Condition()
         self._failures = 0
         self._max_failures = 5
+        self.last_wait_s = 0.0
+        self.last_decode_s = 0.0
 
     def start(self):
         if self.running:
@@ -475,7 +552,7 @@ class LatestFrameGrabber:
 
     def _capture_loop(self):
         while self.running:
-            ok, image, _, _ = timed_read(self.cap)
+            ok, image, wait_s, decode_s = timed_read(self.cap)
 
             if not ok or image is None:
                 self._failures += 1
@@ -495,6 +572,8 @@ class LatestFrameGrabber:
                 self.seq += 1
                 self.image = image
                 self.timestamp = time.perf_counter()
+                self.last_wait_s = wait_s
+                self.last_decode_s = decode_s
                 self._rate_count += 1
                 self._condition.notify_all()
 

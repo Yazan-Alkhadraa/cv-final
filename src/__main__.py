@@ -1,78 +1,70 @@
+"""Run the real-time AR Word Search pipeline.
 
-"""Owner: Student A.  python -m src --source 0 --words words.txt"""
+Example:
+    python -m src --source 0 --words data/examples/words.txt --debug
+"""
+from __future__ import annotations
 
 import argparse
-import time
-from collections import deque
+import sys
 
-import cv2
-
+from .app import LiveLoop
 from .factory import build
-from .video.source import VideoSource
+from .video.source import SourceError, VideoSource
 from .video.preprocess import BasicPreprocessor, ConfigurablePreprocessor
 
 
 def load_words(path):
     with open(path, encoding="utf-8-sig") as fh:
-        return [line.strip().upper() for line in fh if line.strip()]
+        words = [line.strip().upper() for line in fh if line.strip()]
+    if not words:
+        raise ValueError(f"word list is empty: {path}")
+    return words
+
+
+def parse_size(value):
+    try:
+        width, height = (int(part) for part in value.lower().split("x", 1))
+    except (TypeError, ValueError):
+        raise argparse.ArgumentTypeError("size must look like 640x480")
+    if width < 160 or height < 120:
+        raise argparse.ArgumentTypeError("camera size is too small")
+    return width, height
 
 
 def make_parser():
-    """Create the command-line argument parser."""
-
     ap = argparse.ArgumentParser(prog="src")
-
-    ap.add_argument(
-        "--source",
-        default="0",
-        help="camera index, video file or image folder",
-    )
+    ap.add_argument("--source", default="0", help="camera index, video file or image folder")
     ap.add_argument("--words", required=True)
     ap.add_argument("--mirror", action="store_true")
     ap.add_argument("--debug", action="store_true")
-    ap.add_argument(
-        "--fake",
-        default="",
-        help="dev only: detector,reader,searcher",
-    )
-    ap.add_argument(
-        "--truth",
-        help="dev only: ground-truth JSON used by --fake",
-    )
+    ap.add_argument("--loop", action="store_true", help="loop video/folder sources")
+    ap.add_argument("--fake", default="", help="dev only: detector,reader,searcher")
+    ap.add_argument("--truth", help="dev only: ground-truth JSON used by --fake")
 
-    # Configurable preprocessing options
-    ap.add_argument(
-        "--denoise",
-        choices=("none", "gaussian", "median", "bilateral"),
-        default="none",
-        help="denoising method",
-    )
-    ap.add_argument(
-        "--ksize",
-        type=int,
-        default=3,
-        help="kernel size for denoising filters",
-    )
-    ap.add_argument(
-        "--threshold",
-        choices=("adaptive", "otsu"),
-        default="adaptive",
-        help="binarization method",
-    )
+    # Camera settings. On Windows DirectShow is the preferred webcam backend.
+    default_backend = "dshow" if sys.platform == "win32" else "auto"
+    ap.add_argument("--backend", choices=("auto", "dshow", "msmf", "v4l2"), default=default_backend)
+    ap.add_argument("--size", type=parse_size, default=(640, 480), metavar="WIDTHxHEIGHT")
+    ap.add_argument("--fourcc", default="MJPG", help="camera codec, e.g. MJPG; use none to skip")
+    ap.add_argument("--fps", type=float, default=30.0)
+    ap.add_argument("--buffer-size", type=int, default=1)
+    ap.add_argument("--threaded", dest="threaded", action="store_true", help="capture newest camera frame in background (default for cameras)")
+    ap.add_argument("--no-threaded", dest="threaded", action="store_false", help="disable background camera capture")
+    ap.set_defaults(threaded=None)
 
+    ap.add_argument("--denoise", choices=("none", "gaussian", "median", "bilateral"), default="none")
+    ap.add_argument("--ksize", type=int, default=3, help="kernel size for denoising filters")
+    ap.add_argument("--threshold", choices=("adaptive", "otsu"), default="adaptive")
+    ap.add_argument("--snapshots", default="snapshots", help="directory for saved snapshots")
+    ap.add_argument("--timing", default="timing.json", help="write per-stage timing report here")
+    ap.add_argument("--max-frames", type=int, default=None, help="optional frame limit for tests/benchmarks")
     return ap
 
 
 def make_preprocessor(args):
-    """Build the selected preprocessor from command-line arguments."""
-
-    if (
-        args.denoise == "none"
-        and args.ksize == 3
-        and args.threshold == "adaptive"
-    ):
+    if args.denoise == "none" and args.ksize == 3 and args.threshold == "adaptive":
         return BasicPreprocessor()
-
     return ConfigurablePreprocessor(
         denoise=args.denoise,
         ksize=args.ksize,
@@ -80,98 +72,55 @@ def make_preprocessor(args):
     )
 
 
-def main():
-    ap = make_parser()
-    args = ap.parse_args()
-
+def main(argv=None):
+    args = make_parser().parse_args(argv)
     fake = tuple(filter(None, args.fake.split(",")))
-
-    preprocessor = make_preprocessor(args)
-
+    words = load_words(args.words)
     controller, renderer = build(
-        load_words(args.words),
+        words,
         fake,
         args.truth,
-        preprocessor=preprocessor,
+        preprocessor=make_preprocessor(args),
+    )
+    controller.debug = args.debug
+    if hasattr(controller.reader, "debug"):
+        controller.reader.debug = args.debug
+
+    threaded = args.threaded if args.threaded is not None else args.source.isdigit()
+    fourcc = "" if args.fourcc.lower() in ("none", "off", "") else args.fourcc.upper()
+
+    source = VideoSource(
+        args.source,
+        mirror=args.mirror,
+        size=args.size,
+        loop=args.loop or bool(fake),
+        backend=args.backend,
+        fourcc=fourcc,
+        fps=args.fps,
+        buffer_size=args.buffer_size,
+        threaded=threaded,
     )
 
-    source = VideoSource(args.source, args.mirror, loop=bool(fake))
+    print(f"Source: {source.describe()}")
+    for warning in source.warnings:
+        print(f"Camera warning: {warning}")
+    print(f"Words loaded: {len(words)} | threaded capture: {threaded}")
 
-    times, paused, view = deque(maxlen=30), False, None
-
-    cv2.namedWindow(
-        "AR Word Search",
-        cv2.WINDOW_NORMAL | cv2.WINDOW_KEEPRATIO,
+    loop = LiveLoop(
+        source,
+        controller,
+        renderer,
+        show=True,
+        hud=True,
+        debug=args.debug,
+        snapshot_dir=args.snapshots,
+        timing_path=args.timing,
+        max_frames=args.max_frames,
     )
-    cv2.resizeWindow("AR Word Search", 960, 540)
-
-    while True:
-        if not paused:
-            start = time.perf_counter()
-            frame = source.read()
-
-            if frame is None:
-                if view is not None:
-                    cv2.imshow("AR Word Search", view)
-                    key = cv2.waitKey(0) & 0xFF
-                    if key in (ord("q"), 27):
-                        break
-                continue
-
-            t_read = time.perf_counter()
-
-            scene = controller.step(frame)
-
-            t_step = time.perf_counter()
-
-            fps = len(times) / sum(times) if times else 0.0
-            view = renderer.render(frame.image, scene, fps)
-
-            t_draw = time.perf_counter()
-
-            if args.debug:
-                text = (
-                    f"read {1e3*(t_read-start):.0f} ms | "
-                    f"process {1e3*(t_step-t_read):.0f} ms | "
-                    f"draw {1e3*(t_draw-t_step):.0f} ms"
-                )
-
-                cv2.putText(
-                    view,
-                    text,
-                    (12, view.shape[0] - 16),
-                    cv2.FONT_HERSHEY_SIMPLEX,
-                    0.6,
-                    (0, 255, 255),
-                    2,
-                )
-
-        if view is not None:
-            cv2.imshow("AR Word Search", view)
-
-        key = cv2.waitKey(1) & 0xFF
-
-        if not paused:
-            times.append(time.perf_counter() - start)
-
-        if key in (ord("q"), 27):
-            break
-
-        if key == ord("p"):
-            paused = not paused
-
-        if key == ord("s") and frame is not None:
-            cv2.imwrite(
-                f"snapshot_{frame.index:05d}.png",
-                frame.image,
-            )
-
-        if key == ord("r"):
-            controller.reset()
-            renderer.reset()
-
-    source.release()
-    cv2.destroyAllWindows()
+    summary = loop.run()
+    if summary.get("median_fps") is not None:
+        print(f"Median FPS: {summary['median_fps']} | timing: {args.timing}")
+    return summary
 
 
 if __name__ == "__main__":
