@@ -374,8 +374,13 @@ class TrackingController:
             self._read_best_orientation, snapshot, rows, cols
         )
         self.read_count += 1
-        self.read_attempts = min(self.MAX_READ_ATTEMPTS, self.read_attempts + 1)
+        self.read_attempts = min(
+            self._effective_read_attempts(), self.read_attempts + 1
+        )
         return True
+
+    def _effective_read_attempts(self):
+        return max(self.MAX_READ_ATTEMPTS, self.voter.min_frames)
 
     @staticmethod
     def _matrix_letters(matrix):
@@ -936,7 +941,7 @@ class TrackingController:
                     )
                     self.read_attempts = 0
                 elif (
-                    self.read_attempts >= self.MAX_READ_ATTEMPTS
+                    self.read_attempts >= self._effective_read_attempts()
                     and self._read_future is None
                 ):
                     # Do not remain in READ forever because one cell is uncertain.
