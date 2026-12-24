@@ -7,3 +7,5 @@ data/clips/
 snapshots/
 timing.json
 probe_camera.json
+
+.venv/

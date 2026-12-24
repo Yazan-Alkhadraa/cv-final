@@ -465,7 +465,7 @@ class TemplateLetterReader:
             for letter in "ABCDEFGHIJKLMNOPQRSTUVWXYZ":
                 image_path = os.path.join(font_dir, f"{letter}.png")
 
-                image = cv.imread(image_path, cv.IMREAD_GRAYSCALE)
+                image = cv.imdecode(np.fromfile(image_path, dtype=np.uint8), cv.IMREAD_GRAYSCALE)
 
                 if image is None:
                     continue

@@ -8,6 +8,7 @@ from .temporal_voting import TemporalVoting
 from .optical_tracker import OpticalTracker
 from .occlusion import OcclusionDetector
 from .paper_detector import PaperDetector
+from ..occlusion import detect_occluded_cells
 
 
 class TrackingController:
@@ -167,30 +168,42 @@ class TrackingController:
             )
         )
 
-    def update_occlusion(
-        self, image, stable, blurry
-    ):
-
+    def update_occlusion(self, image, stable, blurry):
         if self.H is None:
+            return
+
+        hand_mask = np.zeros(
+            (self.rows, self.cols), dtype=bool
+        )
+
+        if image.ndim == 3 and image.shape[2] == 3:
+            hand_mask = detect_occluded_cells(
+                image, self.H, self.rows, self.cols
+            )
+
+        if blurry:
+            if self.occluded is not None:
+                self.occluded = self.occluded | hand_mask
+            else:
+                self.occluded = hand_mask
             return
 
         warped = self.warp_grid(image)
 
         if self.occlusion.reference is None:
-
-            if stable and not blurry:
-
+            if stable and not hand_mask.any():
                 self.occlusion.set_reference(
-                    warped,
-                    self.rows,
-                    self.cols
+                    warped, self.rows, self.cols
                 )
 
-        if self.occlusion.reference is not None:
+        object_mask = np.zeros(
+            (self.rows, self.cols), dtype=bool
+        )
 
-            self.occluded = self.occlusion.detect(
-                warped
-            )
+        if self.occlusion.reference is not None:
+            object_mask = self.occlusion.detect(warped)
+
+        self.occluded = object_mask | hand_mask
 
     def check_paper_replacement(
         self, image, stable, blurry

@@ -5,8 +5,11 @@ import cv2
 import numpy as np
 import matplotlib.pyplot as plt
 from dataclasses import dataclass
+from src.grid.structure import clean_ink, period_from_profile, fill_ratio, N_RANGE
+from src.grid.geometry import cell_map, _letter_ink
+from src.grid.detector import ContourGridDetector as RealDetector
+from src.contracts import CELL
 
-CELL = 64
 DIRECTIONS = ((0, 1), (1, 1), (1, 0), (1, -1), (0, -1), (-1, -1), (-1, 0), (-1, 1))
 PROBE = 640
 N_RANGE = range(8, 17)
@@ -53,83 +56,6 @@ def homography(corners, width, height):
 def side_lengths(corners):
     d = np.linalg.norm(corners - np.roll(corners, -1, axis=0), axis=1)
     return (d[0] + d[2]) / 2, (d[1] + d[3]) / 2
-
-
-def cell_map(det):
-    rows, cols = det.rows, det.cols
-    cells = [(r, c) for r in range(rows) for c in range(cols)]
-    ctr = np.float32([[(c + 0.5) * CELL, (r + 0.5) * CELL] for r, c in cells]).reshape(
-        -1, 1, 2
-    )
-    ctr = cv2.perspectiveTransform(ctr, det.H_inv).reshape(-1, 2)
-    return {
-        (r, c): {
-            "centre": (float(x), float(y)),
-            "neighbours": [
-                (r + dr, c + dc)
-                for dr, dc in DIRECTIONS
-                if 0 <= r + dr < rows and 0 <= c + dc < cols
-            ],
-        }
-        for (r, c), (x, y) in zip(cells, ctr)
-    }
-
-
-# ---------------- structure ----------------
-def clean_ink(binary):
-    h, w = binary.shape
-    horiz = cv2.morphologyEx(
-        binary, cv2.MORPH_OPEN, cv2.getStructuringElement(cv2.MORPH_RECT, (w // 5, 1))
-    )
-    vert = cv2.morphologyEx(
-        binary, cv2.MORPH_OPEN, cv2.getStructuringElement(cv2.MORPH_RECT, (1, h // 5))
-    )
-    lines = cv2.dilate(cv2.bitwise_or(horiz, vert), np.ones((5, 5), np.uint8))
-    ink = cv2.bitwise_and(binary, cv2.bitwise_not(lines))
-    m = max(3, min(h, w) // 100)
-    ink[:m], ink[-m:], ink[:, :m], ink[:, -m:] = 0, 0, 0, 0
-    n, labels, stats, _ = cv2.connectedComponentsWithStats(ink, connectivity=8)
-    keep = stats[:, cv2.CC_STAT_AREA] >= max(6, h * w // 40000)
-    keep[0] = False
-    return np.where(keep[labels], 255, 0).astype(np.uint8)
-
-
-def period_from_profile(profile):
-    length = len(profile)
-    best_n, best_score = 0, -1.0
-    for n in N_RANGE:
-        step = length / n
-        half = max(1, int(step * 0.08))
-        wide = max(1, int(step * 0.25))
-
-        def mean_at(positions, radius):
-            return np.mean(
-                [
-                    profile[max(0, int(p) - radius) : int(p) + radius + 1].mean()
-                    for p in positions
-                ]
-            )
-
-        for shift in np.linspace(-0.2, 0.2, 9) * step:
-            cuts = mean_at([i * step + shift for i in range(1, n)], half)
-            centres = mean_at([(i + 0.5) * step + shift for i in range(n)], wide)
-            score = (centres - cuts) / (centres + cuts + 1e-9)
-            if score > best_score:
-                best_n, best_score = n, float(score)
-    return best_n, best_score
-
-
-def fill_ratio(ink, rows, cols):
-    h, w = ink.shape
-    filled = 0
-    for r in range(rows):
-        for c in range(cols):
-            cell = ink[
-                int((r + 0.15) * h / rows) : int((r + 0.85) * h / rows),
-                int((c + 0.15) * w / cols) : int((c + 0.85) * w / cols),
-            ]
-            filled += cell.size > 0 and np.count_nonzero(cell) > 0.03 * cell.size
-    return filled / (rows * cols)
 
 
 def analyse(binary, min_contrast=0.55, min_fill=0.80, verbose=False):
@@ -340,9 +266,9 @@ def main(path):
     print("max corner shift (px):", np.linalg.norm(refined - corners, axis=1).max())
 
     # Stage 6: final warp -> GridDetection
-    H, H_inv = homography(refined, cols * CELL, rows * CELL)
-    warped = cv2.warpPerspective(gray, H, (cols * CELL, rows * CELL))
-    gd = GridDetection(refined, rows, cols, H, H_inv, warped, score)
+    gd = RealDetector(pre).detect(bgr)
+    assert gd is not None, "real detector found no grid"
+    rows, cols, score, warped = gd.rows, gd.cols, gd.score, gd.warped
     wv = cv2.cvtColor(warped, cv2.COLOR_GRAY2BGR)
     for i in range(rows + 1):
         cv2.line(wv, (0, i * CELL), (cols * CELL, i * CELL), (0, 200, 0), 1)
@@ -368,6 +294,8 @@ def main(path):
         ax,
         f"7. cell_map: yellow=centres, red=cell ({r0},{c0}), blue=its 8 neighbours",
     )
+
+    # plt.imshow(_letter_ink(gd.warped), cmap="gray")
     plt.show()
 
 
