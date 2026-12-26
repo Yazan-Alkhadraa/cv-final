@@ -153,6 +153,24 @@ class LiveLoop:
             self.label = self.prompt("label for the next snapshots (conditions, e.g. 'rot45 dim'): ").strip()
         elif key == ord("h"):
             self.hud = not self.hud
+        elif key in (ord("n"), ord("N")):
+            if (
+                self.frame is not None
+                and self.scene is not None
+                and hasattr(self.renderer, "next_path")
+            ):
+                changed = self.renderer.next_path()
+                if changed:
+                    self.view = self.renderer.render(
+                        self.frame.image,
+                        self.scene,
+                        self.timer.recent_fps(),
+                    )
+                    if self.hud:
+                        self.view = draw_hud(
+                            self.view,
+                            self.hud_lines(),
+                        )
         elif key == ord("r"):
             self.controller.reset()
             if hasattr(self.renderer, "reset"):
