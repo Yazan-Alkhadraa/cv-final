@@ -1,0 +1,308 @@
+[
+  {
+    "image": "data/real/1.jpg",
+    "check": "erode (3, 3)",
+    "passed": true,
+    "detail": "0 pixels differ"
+  },
+  {
+    "image": "data/real/1.jpg",
+    "check": "dilate (3, 3)",
+    "passed": true,
+    "detail": "0 pixels differ"
+  },
+  {
+    "image": "data/real/1.jpg",
+    "check": "open (3, 3)",
+    "passed": true,
+    "detail": "0 pixels differ"
+  },
+  {
+    "image": "data/real/1.jpg",
+    "check": "close (3, 3)",
+    "passed": true,
+    "detail": "0 pixels differ"
+  },
+  {
+    "image": "data/real/1.jpg",
+    "check": "erode (5, 5)",
+    "passed": true,
+    "detail": "0 pixels differ"
+  },
+  {
+    "image": "data/real/1.jpg",
+    "check": "dilate (5, 5)",
+    "passed": true,
+    "detail": "0 pixels differ"
+  },
+  {
+    "image": "data/real/1.jpg",
+    "check": "open (5, 5)",
+    "passed": true,
+    "detail": "0 pixels differ"
+  },
+  {
+    "image": "data/real/1.jpg",
+    "check": "close (5, 5)",
+    "passed": true,
+    "detail": "0 pixels differ"
+  },
+  {
+    "image": "data/real/1.jpg",
+    "check": "erode (1, 45)",
+    "passed": true,
+    "detail": "0 pixels differ"
+  },
+  {
+    "image": "data/real/1.jpg",
+    "check": "dilate (1, 45)",
+    "passed": true,
+    "detail": "0 pixels differ"
+  },
+  {
+    "image": "data/real/1.jpg",
+    "check": "open (1, 45)",
+    "passed": true,
+    "detail": "0 pixels differ"
+  },
+  {
+    "image": "data/real/1.jpg",
+    "check": "close (1, 45)",
+    "passed": true,
+    "detail": "0 pixels differ"
+  },
+  {
+    "image": "data/real/1.jpg",
+    "check": "components",
+    "passed": true,
+    "detail": "ours 311, OpenCV 311"
+  },
+  {
+    "image": "data/real/1.jpg",
+    "check": "DLT",
+    "passed": true,
+    "detail": "max diff 0.000009 px"
+  },
+  {
+    "image": "data/real/1.jpg",
+    "check": "RANSAC",
+    "passed": true,
+    "detail": "ours 0.093 px, OpenCV 0.131 px, inliers 70/100"
+  },
+  {
+    "image": "data/real/1.jpg",
+    "check": "warp",
+    "passed": true,
+    "detail": "mean 0.051, max 2"
+  },
+  {
+    "image": "data/real/1.jpg",
+    "check": "NCC",
+    "passed": true,
+    "detail": "max diff 0.000010, same best letter 10/10"
+  },
+  {
+    "image": "data/real/2.jpg",
+    "check": "erode (3, 3)",
+    "passed": true,
+    "detail": "0 pixels differ"
+  },
+  {
+    "image": "data/real/2.jpg",
+    "check": "dilate (3, 3)",
+    "passed": true,
+    "detail": "0 pixels differ"
+  },
+  {
+    "image": "data/real/2.jpg",
+    "check": "open (3, 3)",
+    "passed": true,
+    "detail": "0 pixels differ"
+  },
+  {
+    "image": "data/real/2.jpg",
+    "check": "close (3, 3)",
+    "passed": true,
+    "detail": "0 pixels differ"
+  },
+  {
+    "image": "data/real/2.jpg",
+    "check": "erode (5, 5)",
+    "passed": true,
+    "detail": "0 pixels differ"
+  },
+  {
+    "image": "data/real/2.jpg",
+    "check": "dilate (5, 5)",
+    "passed": true,
+    "detail": "0 pixels differ"
+  },
+  {
+    "image": "data/real/2.jpg",
+    "check": "open (5, 5)",
+    "passed": true,
+    "detail": "0 pixels differ"
+  },
+  {
+    "image": "data/real/2.jpg",
+    "check": "close (5, 5)",
+    "passed": true,
+    "detail": "0 pixels differ"
+  },
+  {
+    "image": "data/real/2.jpg",
+    "check": "erode (1, 45)",
+    "passed": true,
+    "detail": "0 pixels differ"
+  },
+  {
+    "image": "data/real/2.jpg",
+    "check": "dilate (1, 45)",
+    "passed": true,
+    "detail": "0 pixels differ"
+  },
+  {
+    "image": "data/real/2.jpg",
+    "check": "open (1, 45)",
+    "passed": true,
+    "detail": "0 pixels differ"
+  },
+  {
+    "image": "data/real/2.jpg",
+    "check": "close (1, 45)",
+    "passed": true,
+    "detail": "0 pixels differ"
+  },
+  {
+    "image": "data/real/2.jpg",
+    "check": "components",
+    "passed": true,
+    "detail": "ours 322, OpenCV 322"
+  },
+  {
+    "image": "data/real/2.jpg",
+    "check": "DLT",
+    "passed": true,
+    "detail": "max diff 0.000002 px"
+  },
+  {
+    "image": "data/real/2.jpg",
+    "check": "RANSAC",
+    "passed": true,
+    "detail": "ours 0.097 px, OpenCV 0.098 px, inliers 70/100"
+  },
+  {
+    "image": "data/real/2.jpg",
+    "check": "warp",
+    "passed": true,
+    "detail": "mean 0.043, max 1"
+  },
+  {
+    "image": "data/real/2.jpg",
+    "check": "NCC",
+    "passed": true,
+    "detail": "max diff 0.000017, same best letter 10/10"
+  },
+  {
+    "image": "data/real/3.jpg",
+    "check": "erode (3, 3)",
+    "passed": true,
+    "detail": "0 pixels differ"
+  },
+  {
+    "image": "data/real/3.jpg",
+    "check": "dilate (3, 3)",
+    "passed": true,
+    "detail": "0 pixels differ"
+  },
+  {
+    "image": "data/real/3.jpg",
+    "check": "open (3, 3)",
+    "passed": true,
+    "detail": "0 pixels differ"
+  },
+  {
+    "image": "data/real/3.jpg",
+    "check": "close (3, 3)",
+    "passed": true,
+    "detail": "0 pixels differ"
+  },
+  {
+    "image": "data/real/3.jpg",
+    "check": "erode (5, 5)",
+    "passed": true,
+    "detail": "0 pixels differ"
+  },
+  {
+    "image": "data/real/3.jpg",
+    "check": "dilate (5, 5)",
+    "passed": true,
+    "detail": "0 pixels differ"
+  },
+  {
+    "image": "data/real/3.jpg",
+    "check": "open (5, 5)",
+    "passed": true,
+    "detail": "0 pixels differ"
+  },
+  {
+    "image": "data/real/3.jpg",
+    "check": "close (5, 5)",
+    "passed": true,
+    "detail": "0 pixels differ"
+  },
+  {
+    "image": "data/real/3.jpg",
+    "check": "erode (1, 45)",
+    "passed": true,
+    "detail": "0 pixels differ"
+  },
+  {
+    "image": "data/real/3.jpg",
+    "check": "dilate (1, 45)",
+    "passed": true,
+    "detail": "0 pixels differ"
+  },
+  {
+    "image": "data/real/3.jpg",
+    "check": "open (1, 45)",
+    "passed": true,
+    "detail": "0 pixels differ"
+  },
+  {
+    "image": "data/real/3.jpg",
+    "check": "close (1, 45)",
+    "passed": true,
+    "detail": "0 pixels differ"
+  },
+  {
+    "image": "data/real/3.jpg",
+    "check": "components",
+    "passed": true,
+    "detail": "ours 286, OpenCV 286"
+  },
+  {
+    "image": "data/real/3.jpg",
+    "check": "DLT",
+    "passed": true,
+    "detail": "max diff 0.000002 px"
+  },
+  {
+    "image": "data/real/3.jpg",
+    "check": "RANSAC",
+    "passed": true,
+    "detail": "ours 0.093 px, OpenCV 0.093 px, inliers 70/100"
+  },
+  {
+    "image": "data/real/3.jpg",
+    "check": "warp",
+    "passed": true,
+    "detail": "mean 0.051, max 1"
+  },
+  {
+    "image": "data/real/3.jpg",
+    "check": "NCC",
+    "passed": true,
+    "detail": "max diff 0.000032, same best letter 10/10"
+  }
+]
