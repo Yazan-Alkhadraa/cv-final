@@ -34,7 +34,7 @@ class TrackingController:
     # to an independent full-frame grid detection.
     TRACK_REANCHOR_INTERVAL_SECONDS = 0.5
     TRACK_REANCHOR_MIN_SHIFT = 0.75
-    TRACK_REANCHOR_MAX_SHIFT = 80.0
+    TRACK_REANCHOR_MAX_SHIFT = 250.0
     # Blend re-detected corners into the tracked pose instead of snapping:
     # repeated half-second re-anchors converge smoothly without moving the
     # state machine or restarting OCR/word results.
@@ -173,7 +173,6 @@ class TrackingController:
 
     def _cancel_read(self):
         """Invalidate a pending OCR sample so stale/blurred frames cannot vote."""
-        self._epoch += 1
         if self._read_future is not None:
             self._read_future.cancel()
         self._read_future = None
@@ -240,7 +239,7 @@ class TrackingController:
         self._detection_started = time.perf_counter()
         self._last_detection_frame = int(frame.index)
         self._detection_future = self._detection_executor.submit(
-            self.detector.detect, snapshot
+            self.detector.detect, snapshot, anchor
         )
 
     def _poll_detection(self):
@@ -282,7 +281,8 @@ class TrackingController:
         best = None
         errors = []
 
-        for rotation_k in range(4):
+        known = self.best_match_rank is not None and self.best_match_rank[0] > 0
+        for rotation_k in (self.last_read_rotation,) if known else range(4):
             rotated = np.ascontiguousarray(np.rot90(warped, rotation_k))
             rotated_rows, rotated_cols = (
                 (rows, cols) if rotation_k % 2 == 0 else (cols, rows)
@@ -786,6 +786,7 @@ class TrackingController:
         self.stable_track_count = 0
         self.read_attempts = 0
         self.tracking_failures = 0
+        self.unconfirmed = 0
         self._last_reanchor_time = time.perf_counter()
         self.sm.update(paper_found=True)
         return True
@@ -861,19 +862,19 @@ class TrackingController:
         # state, even on blurry frames, tracking hiccups or occlusion.  When a
         # pose already exists the detected corners are blended gently into it
         # without changing the state machine, OCR votes or word results.
+        finished = self._detection_future is not None and self._detection_future.done()
         completed = self._poll_detection()
-        if completed is not None:
-            detection, context = completed
-            self._apply_reanchor(detection, context)
-
-        now = time.perf_counter()
-        if (
-            self._detection_future is None
-            and now - self._last_reanchor_time >= self.TRACK_REANCHOR_INTERVAL_SECONDS
-            and self.tracker.corners is not None
-        ):
-            self._last_reanchor_time = now
-            self._start_detection(frame, self.tracker.corners)
+        if finished:
+            found = completed[0] if completed is not None else None
+            if found is not None and (found.rows, found.cols) == (self.rows, self.cols):
+                self.unconfirmed = 0
+                self._apply_reanchor(*completed)
+            elif self.occluded is None or self.occluded.mean() < 0.5:
+                self.unconfirmed += 1
+            if self.unconfirmed >= 6:  # pose can't be verified: scan again
+                self.clear_paper()
+                self.sm.reset()
+                return self.make_scene()
 
         # All states after SEARCH require a valid LK update and a current H.
         tracking_ok = self.tracker.update(image)
@@ -900,6 +901,14 @@ class TrackingController:
             self.clear_paper()
             return self.make_scene()
         self.tracking_failures = 0
+
+        now = time.perf_counter()
+        if (
+            self._detection_future is None
+            and now - self._last_reanchor_time >= self.TRACK_REANCHOR_INTERVAL_SECONDS
+        ):
+            self._last_reanchor_time = now
+            self._start_detection(frame, self.tracker.corners)
 
         stable = self.tracker.is_stable()
         blurry = self.tracker.is_blurry()

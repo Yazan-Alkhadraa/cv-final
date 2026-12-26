@@ -1,4 +1,5 @@
 """Lucas-Kanade optical-flow tracker for a detected paper quadrilateral."""
+
 from __future__ import annotations
 
 import cv2
@@ -61,7 +62,9 @@ class OpticalTracker:
         mask = cv2.erode(mask, np.ones((5, 5), np.uint8), iterations=1)
         return mask
 
-    def _detect_points(self, gray: np.ndarray, corners: np.ndarray) -> np.ndarray | None:
+    def _detect_points(
+        self, gray: np.ndarray, corners: np.ndarray
+    ) -> np.ndarray | None:
         mask = self._paper_mask(gray.shape, corners)
         points = cv2.goodFeaturesToTrack(
             gray,
@@ -207,7 +210,6 @@ class OpticalTracker:
         tracked_corners = cv2.perspectiveTransform(
             self.corners.reshape(-1, 1, 2), transform
         ).reshape(4, 2)
-        tracked_corners = self._refine_corners(gray, tracked_corners)
         if not self._valid_quad(tracked_corners, gray.shape):
             return False
 
@@ -251,10 +253,14 @@ class OpticalTracker:
         if self.corners is None or self.image_shape is None:
             return False
         anchor_tracked = np.asarray(tracked_at_anchor, dtype=np.float32).reshape(-1, 2)
-        anchor_detected = np.asarray(detected_at_anchor, dtype=np.float32).reshape(-1, 2)
+        anchor_detected = np.asarray(detected_at_anchor, dtype=np.float32).reshape(
+            -1, 2
+        )
         if anchor_tracked.shape != (4, 2) or anchor_detected.shape != (4, 2):
             return False
-        if not (np.isfinite(anchor_tracked).all() and np.isfinite(anchor_detected).all()):
+        if not (
+            np.isfinite(anchor_tracked).all() and np.isfinite(anchor_detected).all()
+        ):
             return False
 
         unit = np.float32([[0, 0], [1, 0], [1, 1], [0, 1]])
@@ -279,18 +285,19 @@ class OpticalTracker:
             ).reshape(4, 2)
         except (cv2.error, np.linalg.LinAlgError):
             return False
-        if not np.isfinite(corrected).all() or not self._valid_quad(corrected, self.image_shape):
+        if not np.isfinite(corrected).all() or not self._valid_quad(
+            corrected, self.image_shape
+        ):
             return False
 
         shift = float(np.linalg.norm(corrected - self.corners, axis=1).max())
         if shift > max_shift or shift < min_shift:
             return False
 
-        alpha = float(np.clip(alpha, 0.0, 1.0))
-        blended = (
-            (1.0 - alpha) * np.asarray(self.corners, dtype=np.float32)
-            + alpha * corrected.astype(np.float32)
-        )
+        alpha = 1.0 if shift > 12 else float(np.clip(alpha, 0.0, 1.0))
+        blended = (1.0 - alpha) * np.asarray(
+            self.corners, dtype=np.float32
+        ) + alpha * corrected.astype(np.float32)
         if not self._valid_quad(blended, self.image_shape):
             return False
         self.corners = blended.astype(np.float32)

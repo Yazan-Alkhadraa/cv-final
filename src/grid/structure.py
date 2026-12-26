@@ -27,28 +27,29 @@ def clean_ink(binary: np.ndarray) -> np.ndarray:
 def period_from_profile(profile: np.ndarray):
     """Pick n, fitting an outer margin and a small shift."""
     length = len(profile)
+    total = np.concatenate(([0.0], np.cumsum(profile)))
+    margins = np.linspace(0, 0.05, 11) * length
+    shifts = np.linspace(-0.2, 0.2, 9)
+
+    def mean_at(positions, radius):
+        p = positions.astype(int)
+        lo = np.clip(p - radius, 0, length - 1)
+        hi = np.clip(p + radius + 1, lo + 1, length)
+        return ((total[hi] - total[lo]) / (hi - lo)).mean(axis=-1)
+
     best_n, best_score = 0, -1.0
     for n in N_RANGE:
-        for margin in np.linspace(0, 0.05, 11) * length:
-            step = (length - 2 * margin) / n
+        steps = (length - 2 * margins) / n
+        starts = margins[:, None] + shifts[None, :] * steps[:, None]
+        cut_i, mid_i = np.arange(1, n), np.arange(n) + 0.5
+        for start_row, step in zip(starts, steps):
             half = max(1, int(step * 0.08))
             wide = max(1, int(step * 0.25))
-
-            def mean_at(positions, radius):
-                return np.mean(
-                    [
-                        profile[max(0, int(p) - radius) : int(p) + radius + 1].mean()
-                        for p in positions
-                    ]
-                )
-
-            for shift in np.linspace(-0.2, 0.2, 9) * step:
-                start = margin + shift
-                cuts = mean_at([start + i * step for i in range(1, n)], half)
-                centres = mean_at([start + (i + 0.5) * step for i in range(n)], wide)
-                score = (centres - cuts) / (centres + cuts + 1e-9)
-                if score > best_score:
-                    best_n, best_score = n, float(score)
+            cuts = mean_at(start_row[:, None] + cut_i * step, half)
+            centres = mean_at(start_row[:, None] + mid_i * step, wide)
+            score = float(((centres - cuts) / (centres + cuts + 1e-9)).max())
+            if score > best_score:
+                best_n, best_score = n, score
     return best_n, best_score
 
 
