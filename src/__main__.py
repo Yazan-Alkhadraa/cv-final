@@ -12,6 +12,9 @@ from .app import LiveLoop
 from .factory import build
 from .video.source import SourceError, VideoSource
 from .video.preprocess import BasicPreprocessor, ConfigurablePreprocessor
+from .build_arabic import build as build_arabic
+from .search.arabic_engine import load_words as load_arabic_words
+
 
 
 def load_words(path):
@@ -30,12 +33,13 @@ def parse_size(value):
     if width < 160 or height < 120:
         raise argparse.ArgumentTypeError("camera size is too small")
     return width, height
-
+    
 
 def make_parser():
     ap = argparse.ArgumentParser(prog="src")
     ap.add_argument("--source", default="0", help="camera index, video file or image folder")
     ap.add_argument("--words", required=True)
+    ap.add_argument("--lang", choices=("en", "ar"), default="en")
     ap.add_argument("--mirror", action="store_true")
     ap.add_argument("--debug", action="store_true")
     ap.add_argument("--loop", action="store_true", help="loop video/folder sources")
@@ -75,13 +79,20 @@ def make_preprocessor(args):
 def main(argv=None):
     args = make_parser().parse_args(argv)
     fake = tuple(filter(None, args.fake.split(",")))
-    words = load_words(args.words)
-    controller, renderer = build(
-        words,
-        fake,
-        args.truth,
-        preprocessor=make_preprocessor(args),
-    )
+    if args.lang == "ar":
+        words = load_arabic_words(args.words)
+        if not words:
+            raise ValueError(f"word list is empty: {args.words}")
+        controller, renderer = build_arabic(args.words, preprocessor=make_preprocessor(args))
+    else:
+        words = load_words(args.words)
+        controller, renderer = build(
+            words,
+            fake,
+            args.truth,
+            preprocessor=make_preprocessor(args),
+        )
+        
     controller.debug = args.debug
     if hasattr(controller.reader, "debug"):
         controller.reader.debug = args.debug

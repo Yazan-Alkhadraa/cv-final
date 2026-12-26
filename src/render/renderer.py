@@ -158,30 +158,46 @@ class AROverlayRenderer:
 
         return result
 
-    def _draw_status(self, image, scene, fps):
-        height, width = image.shape[:2]
+    def _status_layout(self, scene, width):
+        """Lay out the status panel below the camera frame (own strip, no overlap)."""
+        placements = []
+        x, y = 12, 54
+        bottom = y + 12
+        for index, match in enumerate(scene.matches):
+            if match.status == MatchStatus.FOUND:
+                color = self.COLORS[index % len(self.COLORS)]
+                label = match.word
+            elif match.status == MatchStatus.DOUBT:
+                color = self.COLORS[index % len(self.COLORS)]
+                label = match.word + "?"
+            else:
+                color = (150, 150, 150)
+                label = match.word + " X"
+            text_width = cv2.getTextSize(
+                label, cv2.FONT_HERSHEY_SIMPLEX, 0.48, 2
+            )[0][0]
+            if x > 12 and x + text_width > width - 12:
+                x = 12
+                y += 19
+                bottom = y + 12
+            placements.append((label, color, x, y))
+            x += text_width + 20
+        return max(66, bottom), placements
 
-        bar_height = 72
-        y1 = max(0, height - bar_height)
-
-        cv2.rectangle(
-            image,
-            (0, y1),
-            (width, height),
-            (25, 25, 25),
-            -1,
-        )
+    def _draw_status(self, panel, scene, fps):
+        panel[:] = (25, 25, 25)
+        width = panel.shape[1]
+        _height, placements = self._status_layout(scene, width)
 
         state_text = (
             f"{scene.state.name}  "
             f"{scene.rows}x{scene.cols}  "
             f"FPS {fps:.1f}"
         )
-
         cv2.putText(
-            image,
+            panel,
             state_text,
-            (12, y1 + 23),
+            (12, 23),
             cv2.FONT_HERSHEY_SIMPLEX,
             0.6,
             (255, 255, 255),
@@ -189,24 +205,9 @@ class AROverlayRenderer:
             cv2.LINE_AA,
         )
 
-        x = 12
-        y = y1 + 54
-
-        for index, match in enumerate(scene.matches):
-            if match.status == MatchStatus.FOUND:
-                color = self.COLORS[index % len(self.COLORS)]
-                label = match.word
-
-            elif match.status == MatchStatus.DOUBT:
-                color = self.COLORS[index % len(self.COLORS)]
-                label = match.word + "?"
-
-            else:
-                color = (150, 150, 150)
-                label = match.word + " X"
-
+        for label, color, x, y in placements:
             cv2.putText(
-                image,
+                panel,
                 label,
                 (x, y),
                 cv2.FONT_HERSHEY_SIMPLEX,
@@ -215,19 +216,7 @@ class AROverlayRenderer:
                 2,
                 cv2.LINE_AA,
             )
-
-            x += cv2.getTextSize(
-                label,
-                cv2.FONT_HERSHEY_SIMPLEX,
-                0.48,
-                2,
-            )[0][0] + 20
-
-            if x > width - 120:
-                x = 12
-                y += 19
-
-        return image
+        return panel
 
     def render(self, bgr, scene, fps):
         output = bgr.copy()
@@ -295,4 +284,9 @@ class AROverlayRenderer:
             hand = cv2.dilate(skin_mask_of(bgr), np.ones((7, 7), np.uint8)) > 0
             output[hand] = bgr[hand]
 
-        return self._draw_status(output, scene, fps)
+        status_height, _ = self._status_layout(scene, output.shape[1])
+        panel = np.empty((status_height, output.shape[1], 3), dtype=np.uint8)
+        self._draw_status(panel, scene, fps)
+        # Give the status/word data its own strip below the camera frame so it
+        # never covers camera pixels or the HUD.
+        return np.vstack((output, panel))

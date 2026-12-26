@@ -50,6 +50,7 @@ class OpticalTracker:
         self.motion: float = float("inf")
         self.stable_count = 0
         self.blur_score = 0.0
+        self.image_shape = None
 
     def _paper_mask(self, shape, corners: np.ndarray) -> np.ndarray:
         mask = np.zeros(shape[:2], dtype=np.uint8)
@@ -101,11 +102,43 @@ class OpticalTracker:
         self.prev_gray = gray.copy()
         self.points = points
         self.corners = quad
+        self.image_shape = gray.shape
         self.error = 0.0
         self.motion = 0.0
         self.stable_count = 0
         self._update_blur_score(gray)
         return True
+
+    @staticmethod
+    def _refine_corners(
+        gray: np.ndarray,
+        corners: np.ndarray,
+        window: int = 5,
+        max_shift: float = 4.0,
+    ) -> np.ndarray:
+        """Sub-pixel snap of tracked corners, guarding against bad jumps."""
+        original = np.asarray(corners, dtype=np.float32).reshape(4, 2)
+        refined = original.reshape(-1, 1, 2).copy()
+        try:
+            cv2.cornerSubPix(
+                gray,
+                refined,
+                (window, window),
+                (-1, -1),
+                (
+                    cv2.TERM_CRITERIA_EPS + cv2.TERM_CRITERIA_MAX_ITER,
+                    30,
+                    0.01,
+                ),
+            )
+        except cv2.error:
+            return original
+        refined = refined.reshape(4, 2)
+        moved = np.linalg.norm(refined - original, axis=1)
+        valid = np.isfinite(refined).all(axis=1) & (moved <= max_shift)
+        result = original.copy()
+        result[valid] = refined[valid].astype(np.float32)
+        return result
 
     def _update_blur_score(self, gray: np.ndarray) -> None:
         if self.corners is None:
@@ -121,6 +154,7 @@ class OpticalTracker:
             return False
 
         gray = self.gray(image)
+        self.image_shape = gray.shape
         lk = dict(
             winSize=(21, 21),
             maxLevel=3,
@@ -173,6 +207,7 @@ class OpticalTracker:
         tracked_corners = cv2.perspectiveTransform(
             self.corners.reshape(-1, 1, 2), transform
         ).reshape(4, 2)
+        tracked_corners = self._refine_corners(gray, tracked_corners)
         if not self._valid_quad(tracked_corners, gray.shape):
             return False
 
@@ -194,6 +229,78 @@ class OpticalTracker:
             return False
         self.points = refreshed
         self._update_blur_score(gray)
+        return True
+
+    def reanchor(
+        self,
+        tracked_at_anchor: np.ndarray,
+        detected_at_anchor: np.ndarray,
+        *,
+        alpha: float = 0.5,
+        max_shift: float = 80.0,
+        min_shift: float = 0.75,
+    ) -> bool:
+        """Remove accumulated drift using an absolute grid detection.
+
+        ``tracked_at_anchor`` and ``detected_at_anchor`` are the tracked and
+        detected quads in the same (older) anchor frame. The correction is
+        expressed in grid coordinates and carried to the current frame with
+        the tracked motion, so a detection that finished a few frames late is
+        still usable without waiting or adding motion lag.
+        """
+        if self.corners is None or self.image_shape is None:
+            return False
+        anchor_tracked = np.asarray(tracked_at_anchor, dtype=np.float32).reshape(-1, 2)
+        anchor_detected = np.asarray(detected_at_anchor, dtype=np.float32).reshape(-1, 2)
+        if anchor_tracked.shape != (4, 2) or anchor_detected.shape != (4, 2):
+            return False
+        if not (np.isfinite(anchor_tracked).all() and np.isfinite(anchor_detected).all()):
+            return False
+
+        unit = np.float32([[0, 0], [1, 0], [1, 1], [0, 1]])
+        try:
+            tracked_anchor_h = cv2.getPerspectiveTransform(unit, anchor_tracked)
+            detected_anchor_h = cv2.getPerspectiveTransform(unit, anchor_detected)
+            current_h = cv2.getPerspectiveTransform(
+                unit, np.asarray(self.corners, dtype=np.float32).reshape(4, 2)
+            )
+            if (
+                not np.isfinite(tracked_anchor_h).all()
+                or not np.isfinite(detected_anchor_h).all()
+                or not np.isfinite(current_h).all()
+                or abs(float(np.linalg.det(tracked_anchor_h))) < 1e-12
+            ):
+                return False
+            # Map the detection's grid-coordinate correction into the current
+            # frame: current_H @ inv(tracked_anchor_H) @ detected_anchor_H.
+            correction = current_h @ np.linalg.inv(tracked_anchor_h) @ detected_anchor_h
+            corrected = cv2.perspectiveTransform(
+                unit.reshape(-1, 1, 2), correction
+            ).reshape(4, 2)
+        except (cv2.error, np.linalg.LinAlgError):
+            return False
+        if not np.isfinite(corrected).all() or not self._valid_quad(corrected, self.image_shape):
+            return False
+
+        shift = float(np.linalg.norm(corrected - self.corners, axis=1).max())
+        if shift > max_shift or shift < min_shift:
+            return False
+
+        alpha = float(np.clip(alpha, 0.0, 1.0))
+        blended = (
+            (1.0 - alpha) * np.asarray(self.corners, dtype=np.float32)
+            + alpha * corrected.astype(np.float32)
+        )
+        if not self._valid_quad(blended, self.image_shape):
+            return False
+        self.corners = blended.astype(np.float32)
+
+        # Re-seed features using the corrected quad on the current frame so
+        # background points that entered the drifted mask cannot pull the pose.
+        if self.prev_gray is not None:
+            refreshed = self._detect_points(self.prev_gray, self.corners)
+            if refreshed is not None:
+                self.points = refreshed
         return True
 
     def is_stable(self) -> bool:

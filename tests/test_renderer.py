@@ -32,8 +32,10 @@ def test_found_word_is_projected():
     original = image.copy()
     output = renderer.render(image, scene, 30.0)
 
-    assert output.shape == image.shape
-    assert not np.array_equal(output, original)
+    # The camera frame stays full width; the status strip is appended below it.
+    assert output.shape[1] == image.shape[1]
+    assert output.shape[0] > image.shape[0]
+    assert not np.array_equal(output[:image.shape[0]], original)
     assert np.array_equal(image, original)
 
 
@@ -111,8 +113,12 @@ def test_status_bar_is_drawn():
 
     output = renderer.render(image, scene, 30.0)
 
-    # Status bar background should change the bottom of the image.
-    assert not np.array_equal(output[150:200], image[150:200])
+    # Status data lives in its own strip below the untouched camera area.
+    assert output.shape[1] == 200 and output.shape[0] > 200
+    assert np.array_equal(output[150:200], image[150:200])
+    panel = output[200:]
+    assert panel.shape[0] >= 66
+    assert tuple(panel[0, 0]) == (25, 25, 25) and panel.max() > 25
 
 def test_occlusion_is_applied_to_final_render():
     renderer = AROverlayRenderer()
