@@ -37,6 +37,7 @@ def make_parser():
     ap.add_argument("--source", default="0", help="camera index, video file or image folder")
     ap.add_argument("--words", required=True)
     ap.add_argument("--mirror", action="store_true")
+    ap.add_argument("--free-path", action="store_true", help="Enable B2 bent word search")
     ap.add_argument("--debug", action="store_true")
     ap.add_argument("--loop", action="store_true", help="loop video/folder sources")
     ap.add_argument("--fake", default="", help="dev only: detector,reader,searcher")
@@ -81,6 +82,7 @@ def main(argv=None):
         fake,
         args.truth,
         preprocessor=make_preprocessor(args),
+        free_path=args.free_path,
     )
     controller.debug = args.debug
     if hasattr(controller.reader, "debug"):
